@@ -1,0 +1,371 @@
+const { createServer } = require("node:http");
+const { DatabaseSync } = require("node:sqlite");
+const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
+const { mkdirSync, readFileSync, writeFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { pieces, fabrics, stages } = require("./catalog");
+
+const types = {
+  html: "text/html; charset=utf-8",
+  js: "text/javascript; charset=utf-8",
+  css: "text/css",
+  webp: "image/webp",
+  ttf: "font/ttf",
+  svg: "image/svg+xml",
+};
+const assets = new Set([
+  "index.html",
+  "store.css",
+  "store.js",
+  "catalog.js",
+  "miga.svg",
+  "crm.html",
+  "crm.css",
+  "crm.js",
+  "font.ttf",
+  "casa.webp",
+  ...pieces.map((p) => p.id + ".webp"),
+]);
+const token = () => randomBytes(32).toString("hex");
+const digest = (value) => createHash("sha256").update(value).digest();
+function check(ok, message = "Revisa los datos del formulario.", status = 400) {
+  if (!ok) throw Object.assign(new Error(message), { status });
+}
+function field(value, max, required = false) {
+  const clean = value ?? "";
+  check(
+    typeof clean === "string" && clean.length <= max && !clean.includes("\0"),
+  );
+  check(!required || clean.trim());
+  return clean.trim();
+}
+function contact(data) {
+  const name = field(data.name, 90, true);
+  const email = field(data.email, 254, true).toLowerCase();
+  const phone = field(data.phone, 30);
+  check(
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
+    "Revisa el correo electrónico.",
+  );
+  check(
+    !phone ||
+      (/^[+()0-9 .-]+$/.test(phone) && phone.replace(/\D/g, "").length >= 6),
+    "Revisa el teléfono.",
+  );
+  return [name, email, phone];
+}
+function deal(data) {
+  const { stage, amount, followUp } = data;
+  check(stages.includes(stage));
+  check(
+    amount === null ||
+      (Number.isSafeInteger(amount) && amount >= 0 && amount <= 99999999),
+    "Importe no válido.",
+  );
+  check(
+    !["Presupuestada", "Ganada"].includes(stage) || amount > 0,
+    "Indica el importe del presupuesto.",
+  );
+  check(
+    followUp === "" ||
+      (typeof followUp === "string" &&
+        /^\d{4}-\d{2}-\d{2}$/.test(followUp) &&
+        Number.isFinite(Date.parse(followUp)) &&
+        new Date(followUp).toISOString().startsWith(followUp)),
+    "Fecha no válida.",
+  );
+  return [
+    stage,
+    amount,
+    stages.indexOf(stage) >= 3 ? "" : followUp,
+    field(data.owner, 60),
+  ];
+}
+async function body(req) {
+  check(
+    req.headers["content-type"]?.split(";")[0] === "application/json" &&
+      req.headers["x-miga"] === "1",
+    "Solicitud no permitida.",
+    403,
+  );
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    check(size <= 16384, "Solicitud demasiado larga.", 413);
+    chunks.push(chunk);
+  }
+  let data;
+  try {
+    data = JSON.parse(Buffer.concat(chunks).toString());
+  } catch {
+    check(false);
+  }
+  check(data && typeof data === "object" && !Array.isArray(data));
+  return data;
+}
+
+function createApp({ database, password, secure = false }) {
+  check(
+    typeof password === "string" && password.length >= 16,
+    "Usa al menos 16 caracteres en MIGA_PASSWORD.",
+  );
+  const db = new DatabaseSync(database);
+  db.exec(`
+    PRAGMA foreign_keys=ON;
+    PRAGMA busy_timeout=5000;
+    CREATE TABLE IF NOT EXISTS leads (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, requestKey TEXT UNIQUE NOT NULL, created TEXT NOT NULL,
+      source TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
+      piece INTEGER, fabric INTEGER, estimate INTEGER, message TEXT NOT NULL, consentAt TEXT,
+      stage TEXT NOT NULL, amount INTEGER, followUp TEXT NOT NULL, owner TEXT NOT NULL,
+      revision INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE TABLE IF NOT EXISTS events (
+      id INTEGER PRIMARY KEY, lead INTEGER NOT NULL REFERENCES leads(id) ON DELETE CASCADE,
+      created TEXT NOT NULL, description TEXT NOT NULL, note TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS lead_history ON events(lead,id);
+  `);
+  const sessions = new Map(),
+    limits = new Map();
+  const cleanup = setInterval(() => {
+    for (const [id, expires] of sessions)
+      if (expires <= Date.now()) sessions.delete(id);
+    for (const [key, entry] of limits)
+      if (entry.reset <= Date.now()) limits.delete(key);
+  }, 60000).unref();
+  function limit(key, maximum) {
+    let entry = limits.get(key);
+    if (!entry || entry.reset <= Date.now()) {
+      entry = { count: 0, reset: Date.now() + 600000 };
+      limits.set(key, entry);
+    }
+    check(
+      ++entry.count <= maximum,
+      "Demasiados intentos. Espera diez minutos.",
+      429,
+    );
+  }
+  function transaction(fn) {
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      const result = fn();
+      db.exec("COMMIT");
+      return result;
+    } catch (error) {
+      db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+  const cookie = (value, seconds) =>
+    `miga_session=${value}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=${seconds}${secure ? "; Secure" : ""}`;
+  const server = createServer(async (req, res) => {
+    const json = (status, value) => {
+      res.writeHead(status, {
+        "Content-Type": "application/json; charset=utf-8",
+      });
+      res.end(JSON.stringify(value));
+    };
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("Referrer-Policy", "same-origin");
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader(
+      "Content-Security-Policy",
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    );
+    try {
+      const path = req.url.split("?")[0];
+      const method = req.method;
+      if (!path.startsWith("/api/")) {
+        const file =
+          path === "/"
+            ? "index.html"
+            : ["/crm", "/crm/"].includes(path)
+              ? "crm.html"
+              : path.slice(1);
+        check(
+          assets.has(file) && ["GET", "HEAD"].includes(method),
+          "Página no encontrada.",
+          404,
+        );
+        const content = readFileSync(join(__dirname, file));
+        res.setHeader("Content-Type", types[file.split(".").pop()]);
+        if (!file.endsWith(".html"))
+          res.setHeader("Cache-Control", "public, max-age=300");
+        return res.end(content);
+      }
+      const id = req.headers.cookie?.match(
+        /(?:^|; *)miga_session=([a-f0-9]{64})(?:;|$)/,
+      )?.[1];
+      const ip = req.socket.remoteAddress;
+      const data = method === "GET" ? null : await body(req);
+      const now = new Date().toISOString();
+      if (path === "/api/login" && method === "POST") {
+        limit("login" + ip, 10);
+        check(
+          typeof data.password === "string" &&
+            timingSafeEqual(digest(data.password), digest(password)),
+          "Clave incorrecta.",
+          401,
+        );
+        limits.delete("login" + ip);
+        sessions.delete(id);
+        const session = token();
+        sessions.set(session, Date.now() + 28800000);
+        res.setHeader("Set-Cookie", cookie(session, 28800));
+        return json(200, { ok: true });
+      }
+      if (path === "/api/logout" && method === "POST") {
+        sessions.delete(id);
+        res.setHeader("Set-Cookie", cookie("", 0));
+        return json(200, { ok: true });
+      }
+      const site = path === "/api/requests" && method === "POST";
+      if (!site)
+        check(
+          sessions.get(id) > Date.now(),
+          "Inicia sesión para continuar.",
+          401,
+        );
+      if (site || (path === "/api/leads" && method === "POST")) {
+        if (site) {
+          limit("form" + ip, 30);
+          check(
+            data.consent === true,
+            "Acepta el uso de los datos para atender tu solicitud.",
+          );
+        }
+        check(
+          typeof data.key === "string" && /^[a-f0-9-]{32,64}$/.test(data.key),
+        );
+        const { piece, fabric } = data;
+        const product = pieces.find((p) => p.id === piece);
+        check(
+          (piece === null && fabric === null) ||
+            (product && Number.isInteger(fabric) && fabrics[fabric]),
+        );
+        const values = site ? [stages[0], null, "", ""] : deal(data);
+        const message = field(data.message, 1500, site && !product);
+        db.prepare(
+          `INSERT INTO leads (requestKey,created,source,name,email,phone,piece,fabric,estimate,message,consentAt,stage,amount,followUp,owner)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(requestKey) DO NOTHING`,
+        ).run(
+          data.key,
+          now,
+          site ? "Web" : "Estudio",
+          ...contact(data),
+          piece,
+          fabric,
+          product ? product.price * 100 : null,
+          message,
+          site ? now : null,
+          ...values,
+        );
+        return json(201, { ok: true });
+      }
+      if (path === "/api/leads" && method === "GET") {
+        return json(
+          200,
+          db
+            .prepare(
+              `SELECT id,created,source,name,email,phone,piece,fabric,estimate,message,stage,amount,followUp,owner,revision FROM leads ORDER BY id DESC`,
+            )
+            .all(),
+        );
+      }
+      const match = path.match(/^\/api\/leads\/(\d+)$/);
+      check(match, "Ruta no encontrada.", 404);
+      const lead = Number(match[1]);
+      if (method === "GET")
+        return json(
+          200,
+          db
+            .prepare(
+              "SELECT created,description,note FROM events WHERE lead=? ORDER BY id DESC",
+            )
+            .all(lead),
+        );
+      check(["PATCH", "DELETE"].includes(method), "Método no permitido.", 405);
+      transaction(() => {
+        const old = db.prepare("SELECT * FROM leads WHERE id=?").get(lead);
+        check(
+          old && data.revision === old.revision,
+          "La ficha cambió. Vuelve a cargarla antes de guardar.",
+          409,
+        );
+        if (method === "DELETE")
+          return db.prepare("DELETE FROM leads WHERE id=?").run(lead);
+        const details = contact(data);
+        const values = deal(data);
+        const changes = [];
+        if (old.stage !== data.stage)
+          changes.push(old.stage + " → " + data.stage);
+        if (old.amount !== data.amount)
+          changes.push(
+            data.amount === null
+              ? "Importe retirado"
+              : (data.amount / 100).toLocaleString("es-ES") + " €",
+          );
+        if (old.followUp !== values[2])
+          changes.push(
+            values[2] ? "Seguimiento " + values[2] : "Seguimiento cerrado",
+          );
+        if (old.owner !== values[3]) changes.push(values[3] || "Sin asignar");
+        if (
+          [old.name, old.email, old.phone].some(
+            (value, i) => details[i] !== value,
+          )
+        )
+          changes.push("Contacto actualizado");
+        const note = field(data.note, 1500);
+        if (!note && !changes.length) return;
+        db.prepare(
+          "UPDATE leads SET name=?,email=?,phone=?,stage=?,amount=?,followUp=?,owner=?,revision=revision+1 WHERE id=?",
+        ).run(...details, ...values, lead);
+        db.prepare(
+          "INSERT INTO events(lead,created,description,note) VALUES(?,?,?,?)",
+        ).run(lead, now, changes.join(" · ") || "Nota", note);
+      });
+      json(200, { ok: true });
+    } catch (error) {
+      json(error.status || 500, {
+        error: error.status
+          ? error.message
+          : "No se pudo completar la operación. Inténtalo de nuevo.",
+      });
+    }
+  });
+  server.on("close", () => {
+    clearInterval(cleanup);
+    db.close();
+  });
+  return server;
+}
+module.exports = { createApp };
+if (require.main === module) {
+  const host = process.env.HOST || "127.0.0.1";
+  const port = Number(process.env.PORT || 3000);
+  const dir = process.env.MIGA_DATA || join(__dirname, ".miga");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  let password = process.env.MIGA_PASSWORD;
+  if (
+    !password &&
+    host === "127.0.0.1" &&
+    process.env.NODE_ENV !== "production"
+  ) {
+    const file = join(dir, "clave-local");
+    try {
+      writeFileSync(file, token(), { flag: "wx", mode: 0o600 });
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+    }
+    password = readFileSync(file, "utf8");
+    console.log("Clave de desarrollo para /crm en", file);
+  }
+  createApp({
+    database: join(dir, "miga.sqlite"),
+    password,
+    secure: process.env.NODE_ENV === "production",
+  }).listen(port, host, () => console.log(`Miga en http://${host}:${port}`));
+}

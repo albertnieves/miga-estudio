@@ -1,18 +1,37 @@
 # MIGA Estudio
 
-Configurador de sofás para un estudio de interiorismo ficticio de Valencia. Permite comparar tres diseños, probar cinco colores y calcular el espacio libre antes de guardar una propuesta en PDF.
+Tienda y CRM de un estudio ficticio de sofás en Valencia. La web permite comparar Nube, Lino y Duna, medir el espacio disponible y enviar una solicitud al equipo. El CRM reúne las consultas, los presupuestos y las fechas de seguimiento.
 
-[Descargar proyecto](https://github.com/albertnieves/miga-estudio/archive/refs/heads/main.zip) · [Cómo probarlo](#cómo-probarlo) · [Albert Nieves](https://github.com/albertnieves)
+![Configurador de Nube en mandarina](docs/nube.jpg)
 
-![Configurador de escritorio con Nube en mandarina y los controles de color, tamaño y precio](docs/nube.jpg)
+## Probar en local
 
-## ¿Cabe en el salón?
+Necesitas **Node.js 24 o posterior**. El servidor usa SQLite incluido en Node. No requiere instalar paquetes ni compilar.
 
-En una pared de **260 cm**, el sofá Nube de dos plazas deja **36 cm a cada lado**. Al cambiar al modelo de tres plazas, el simulador indica que faltan 4 cm. La vista en planta se ajusta al mover el control de ancho.
+```sh
+npm start
+```
 
-![Vista en planta de Nube de 188 cm centrado en una pared de 260 cm](docs/medidas.jpg)
+1. Abre la [tienda](http://127.0.0.1:3000/), elige un sofá y pulsa **Pedir presupuesto**. Usa datos de prueba. También puedes enviar una consulta sin elegir sofá desde **Contacto**.
+2. Entra en el [CRM](http://127.0.0.1:3000/crm). En desarrollo local, el primer arranque genera una clave aleatoria en `.miga/clave-local`. Abre ese archivo en tu editor para copiarla.
+3. Abre la solicitud, asigna un responsable, indica el importe con IVA y el próximo seguimiento. Añade una nota y guarda. Vuelve a abrir la ficha para imprimir el presupuesto o guardarlo como PDF.
+4. Si tienes el panel abierto al enviar otra solicitud, pulsa **↻** para actualizarlo.
 
-## Tres diseños en móvil
+Usa el servidor de Node para trabajar con los formularios y el CRM. No sirvas la raíz del proyecto con un servidor de archivos estáticos. Podría exponer la base de datos o la clave local.
+
+## Seguimiento comercial
+
+![Panel comercial con datos de prueba](docs/crm.jpg)
+
+- **Solicitudes** incluye las entradas de la web y las altas manuales del estudio. Permite buscar por contacto, modelo o responsable y filtrar por estado. Cada ficha conserva el mensaje original y el historial de cambios y notas.
+- **Clientes** agrupa las solicitudes por correo electrónico. Cada solicitud conserva sus propios datos de contacto. Si corriges un correo, cambia su agrupación.
+- **Agenda** ordena los próximos contactos por fecha. El contador de pendientes incluye los vencidos y los de hoy según la hora de Madrid. Al ganar o perder una venta se elimina su seguimiento pendiente.
+- **Importes** suma los presupuestos introducidos por el equipo, en céntimos. La estimación del catálogo se conserva por separado. Las solicitudes presupuestadas y ganadas requieren un importe positivo.
+- **Presupuestos** imprime los datos guardados de una ficha con pieza e importe. Las notas internas quedan fuera del PDF. El correo y el teléfono abren las aplicaciones del dispositivo.
+
+La aplicación acepta solicitudes y guarda el consentimiento de la web. No cobra, reserva existencias, envía correos automáticos ni confirma pedidos. Las imágenes son conceptuales y los precios y medidas son orientativos.
+
+## Colección y medidas
 
 <p>
   <img src="docs/mandarina.jpg" width="32%" alt="Nube en mandarina">
@@ -20,26 +39,35 @@ En una pared de **260 cm**, el sofá Nube de dos plazas deja **36 cm a cada lado
   <img src="docs/azul.jpg" width="32%" alt="Duna en azul Klein">
 </p>
 
-Se puede deslizar el dedo para cambiar de pieza. La selección se guarda en el navegador y se puede recuperar desde **Mi pedido** para editarla, imprimirla o guardarla como PDF.
+En móvil puedes deslizar el dedo o pulsar las miniaturas. **Mi selección** guarda una única combinación en el navegador y permite editarla, imprimirla o descargarla en JSON. Los datos del formulario se envían al servidor al pulsar **Enviar solicitud**.
 
-## Cómo probarlo
+En una pared de 260 cm, Nube de dos plazas deja 36 cm a cada lado. Al cambiar al modelo de tres plazas faltan 4 cm.
 
-Descarga y descomprime el proyecto. Abre `index.html` o ejecuta este comando desde la carpeta del proyecto para probarlo con un servidor local.
+![Vista en planta de Nube de 188 cm en una pared de 260 cm](docs/medidas.jpg)
 
-```sh
-python3 -m http.server 3000
-```
+## Configuración
 
-Abre [localhost:3000](http://localhost:3000), selecciona un sofá y prueba el simulador en **Medidas**.
+`npm start` admite variables de entorno y un archivo local `.env`. No subas secretos, datos de clientes ni copias de seguridad al repositorio.
 
-## Implementación
+| Variable | Uso |
+| --- | --- |
+| `HOST` | Dirección de escucha. Por defecto `127.0.0.1`. |
+| `PORT` | Puerto HTTP. Por defecto `3000`. |
+| `MIGA_PASSWORD` | Clave compartida del equipo de 16 caracteres como mínimo. Obligatoria fuera del desarrollo en `127.0.0.1`. Usa un secreto aleatorio. |
+| `MIGA_DATA` | Directorio persistente de `miga.sqlite`. Por defecto `.miga`. |
+| `NODE_ENV` | Con `production` exige clave explícita y activa cookies `Secure`. Requiere HTTPS en el navegador. |
 
-- **HTML, CSS y JavaScript** sin dependencias de ejecución ni compilación.
-- **WebP y DM Sans** alojados en el proyecto. [Licencia de la fuente](OFL.txt).
-- **Web Animations API** con soporte para la preferencia de movimiento reducido.
-- **LocalStorage** para recuperar la selección y estilos de impresión para la ficha.
+El servidor está pensado para una instancia con almacenamiento persistente. Las sesiones duran ocho horas y se invalidan al reiniciar. El límite de intentos se aplica por dirección del socket, por lo que un proxy inverso puede compartir el límite entre usuarios.
 
-Las imágenes son conceptuales. Las medidas, los colores y los precios son orientativos. La demo no procesa pagos ni envía pedidos.
+Antes de usar datos reales, configura HTTPS, copias de seguridad y una política de privacidad y conservación adaptada al negocio. El acceso es compartido, sin permisos individuales. Para retirar una ficha, usa **Eliminar ficha**. Esto borra también su historial, pero las demás solicitudes del mismo correo se gestionan por separado.
+
+## Desarrollo y pruebas
+
+- `catalog.js` contiene modelos, tejidos, precios y estados compartidos. Conserva los identificadores de pieza y el orden de los tejidos para mantener las referencias históricas.
+- `index.html`, `store.js` y `store.css` implementan la tienda. `crm.html`, `crm.js` y `crm.css` implementan el panel.
+- `server.js` sirve únicamente los recursos públicos permitidos y controla la API. Las operaciones de escritura requieren JSON y la cabecera `X-Miga: 1`.
+- `npm test` ejecuta las pruebas HTTP con bases de datos en memoria. Comprueban acceso, validación, reintentos, actualización concurrente e historial.
+- WebP y DM Sans se sirven desde el propio proyecto. [Licencia de la fuente](OFL.txt).
 
 ---
 

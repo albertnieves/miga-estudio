@@ -1,0 +1,4 @@
+.env*
+.miga/
+*.sqlite*
+node_modules/

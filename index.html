@@ -1,971 +1,318 @@
 <!doctype html>
 <html lang="es">
-  <meta charset="utf-8" /><meta
-    name="viewport"
-    content="width=device-width, initial-scale=1"
-  /><title>Nube — Miga Estudio</title>
-  <style>
-    @font-face {
-      font-family: DM;
-      src: url(font.ttf);
-    }
-    * {
-      box-sizing: border-box;
-    }
-    html {
-      scroll-behavior: smooth;
-    }
-    body {
-      margin: 0;
-      color: #19171b;
-      background: #fffaef;
-      font:
-        550 16px DM,
-        sans-serif;
-      letter-spacing: -0.03em;
-    }
-    button,
-    a {
-      color: inherit;
-      font: inherit;
-      letter-spacing: inherit;
-      background: none;
-      border: 0;
-      text-decoration: none;
-      cursor: pointer;
-      padding: 0;
-    }
-    button:hover,
-    a:hover {
-      opacity: 0.76;
-    }
-    header,
-    nav,
-    .row,
-    .controls,
-    .switch,
-    .dots,
-    footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-    main {
-      background: var(--bg, #d2c4fa);
-      transition: background 0.6s;
-      height: 100svh;
-      min-height: 660px;
-      position: relative;
-      overflow: hidden;
-      padding: 0 4vw;
-    }
-    header {
-      height: 11%;
-      position: relative;
-      z-index: 3;
-    }
-    nav {
-      gap: 3vw;
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      white-space: nowrap;
-    }
-    .logo {
-      font-size: 48px;
-      letter-spacing: -0.09em;
-      font-weight: 1000;
-      line-height: 1;
-    }
-    .logo sup {
-      font-size: 15px;
-      vertical-align: top;
-      display: inline-block;
-      margin: 7px 0 0 4px;
-    }
-    .pill,
-    .round {
-      border: 1.5px solid;
-      border-radius: 60px;
-      padding: 12px 21px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 12px;
-    }
-    h1 {
-      margin: 0;
-      position: absolute;
-      top: 10%;
-      width: 100%;
-      left: 0;
-      text-align: center;
-      font-size: min(28vw, 43svh);
-      font-weight: 1000;
-      letter-spacing: -0.065em;
-      padding-right: 0.09em;
-      line-height: 0.96;
-      transform: translateY(var(--shift, 0));
-    }
-    .stage {
-      position: absolute;
-      top: 57%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      height: 46%;
-      width: 72%;
-      display: grid;
-      place-items: center;
-      pointer-events: none;
-    }
-    .stage:before {
-      content: "";
-      position: absolute;
-      bottom: 2%;
-      width: min(var(--w), 74svh);
-      height: 15%;
-      background: #34182388;
-      filter: blur(19px);
-      border-radius: 100%;
-      transform: rotate(4deg);
-    }
-    #piece {
-      position: absolute;
-      width: var(--w);
-      height: 100%;
-      object-fit: contain;
-      filter: var(--tone);
-      transition: filter 0.45s;
-      translate: 0 var(--lift, 0);
-    }
-    .stamp {
-      position: absolute;
-      width: clamp(98px, 10vw, 165px);
-      right: 11%;
-      top: 24%;
-      rotate: 13deg;
-      transition: rotate 0.5s;
-    }
-    .stamp:hover {
-      rotate: -10deg;
-      opacity: 1;
-    }
-    .controls {
-      position: absolute;
-      bottom: 5%;
-      left: 4%;
-      right: 4%;
-    }
-    .switch {
-      position: absolute;
-      left: 50%;
-      transform: translateX(-50%);
-      text-align: center;
-      gap: 2vw;
-    }
-    .switch div {
-      min-width: 100px;
-    }
-    .round {
-      padding: 0;
-      width: 46px;
-      height: 46px;
-      font-size: 23px;
-    }
-    small {
-      display: block;
-      font-size: 14px;
-      font-weight: 500;
-      margin-top: 3px;
-    }
-    .dots {
-      gap: 13px;
-      margin-top: 13px;
-      justify-content: start;
-    }
-    .dots button {
-      border-radius: 100%;
-      width: 32px;
-      height: 32px;
-      background: var(--c);
-      box-shadow: inset 1px 2px 4px #0002;
-    }
-    .dots [aria-pressed="true"] {
-      outline: 2px solid;
-      outline-offset: 3px;
-    }
-    .black {
-      background: #19171b;
-      color: white;
-      border: 0;
-      padding: 19px 27px;
-      gap: 25px;
-      font-weight: 650;
-    }
-    .black span {
-      font-size: 21px;
-    }
-    section,
-    footer {
-      padding: 6vw;
-    }
-    section {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6vw;
-      align-items: center;
-    }
-    h2 {
-      font-size: clamp(44px, 6vw, 112px);
-      line-height: 0.96;
-      letter-spacing: -0.075em;
-      margin: 20px 0;
-    }
-    p {
-      line-height: 1.5;
-      max-width: 45ch;
-    }
-    details {
-      border-top: 1px solid;
-      padding: 18px 0;
-    }
-    summary {
-      cursor: pointer;
-    }
-    #studio {
-      background: #ff613c;
-    }
-    #studio svg {
-      width: 85%;
-      margin: auto;
-    }
-    dialog {
-      background: #fffaef;
-      color: inherit;
-      width: min(470px, 95vw);
-      padding: 30px;
-      border: 0;
-      border-radius: 28px;
-    }
-    dialog::backdrop {
-      background: #17131ba6;
-    }
-    dialog h2 {
-      font-size: 42px;
-    }
-    dialog img {
-      width: 100%;
-      height: 160px;
-      object-fit: contain;
-    }
-    dialog .row {
-      margin: 13px 0;
-    }
-    dialog .black {
-      width: 100%;
-      margin-top: 15px;
-    }
-    dialog a {
-      text-decoration: underline;
-    }
-    hr {
-      border: 0;
-      border-top: 1px solid;
-    }
-    @media (max-width: 900px) {
-      main {
-        min-height: 640px;
-      }
-      nav {
-        display: none;
-      }
-      .logo {
-        font-size: 39px;
-      }
-      .pill {
-        padding: 10px 16px;
-        font-size: 14px;
-      }
-      h1 {
-        font-size: min(37vw, 27svh);
-        top: 16%;
-      }
-      .stage {
-        top: 44%;
-        width: 98%;
-        height: min(33%, 48vw);
-      }
-      .stamp {
-        top: 12%;
-        right: 5%;
-        width: 78px;
-      }
-      .controls {
-        bottom: 4%;
-        display: grid;
-        grid-template-columns: 1fr;
-        justify-items: center;
-        gap: 21px;
-        text-align: center;
-      }
-      .switch {
-        position: static;
-        transform: none;
-        grid-row: 1;
-        gap: 26px;
-      }
-      .black {
-        width: 100%;
-        padding: 16px;
-        font-size: 16px;
-      }
-      .dots {
-        justify-content: center;
-      }
-      .dots button {
-        width: 29px;
-        height: 29px;
-      }
-      section {
-        grid-template-columns: 1fr;
-        padding: 50px 6vw;
-      }
-      footer {
-        font-size: 13px;
-      }
-      #studio svg {
-        width: 55%;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      * {
-        transition: none !important;
-        scroll-behavior: auto !important;
-      }
-    }
-    @media print {
-      body > *:not(dialog),
-      dialog button,
-      dialog a {
-        display: none !important;
-      }
-      dialog[open] {
-        position: static;
-        width: 100%;
-        max-height: none;
-      }
-      dialog::backdrop {
-        background: white;
-      }
-    }
-
-    figure {
-      margin: 0;
-      background: #19171b;
-      color: white;
-      overflow: hidden;
-    }
-    figure img {
-      width: 100%;
-      display: block;
-      clip-path: inset(0 var(--crop, 0%));
-    }
-    figcaption {
-      padding: 22px 4vw;
-    }
-    #fit {
-      background: #ffea65;
-    }
-    #plan {
-      text-align: center;
-      min-width: 0;
-    }
-    #plan input {
-      width: 100%;
-      accent-color: #19171b;
-      margin: 20px 0;
-    }
-    #plan button {
-      padding: 10px 14px;
-      border: 1px solid;
-      border-radius: 20px;
-    }
-    #plan [aria-pressed="true"] {
-      background: #19171b;
-      color: white;
-    }
-    #wall {
-      height: 12px;
-      border: solid;
-      border-bottom: none;
-      margin: 30px auto 10px;
-    }
-    #top {
-      display: flex;
-      gap: 3px;
-      background: var(--fabric);
-      padding: 4% 6% 1%;
-      margin: auto;
-      border-radius: 20px;
-      box-shadow: 0 6px 12px #0002;
-      transition: width 0.35s;
-    }
-    #top i {
-      border: 1px solid #0006;
-      flex: 1;
-      background: #ffffff24;
-      border-radius: 14px;
-    }
-    #plan p {
-      margin: 18px auto;
-    }
-    @media (min-width: 901px) and (max-width: 1100px) {
-      nav {
-        gap: 16px;
-      }
-      .controls .black {
-        gap: 10px;
-        padding: 15px;
-      }
-      .switch {
-        gap: 10px;
-      }
-    }
-    @media (max-width: 900px) {
-      .stage {
-        height: min(33%, 48vw, calc(100% - 480px));
-      }
-      #plan .row {
-        gap: 4px;
-      }
-      #plan button {
-        padding: 9px;
-        font-size: 14px;
-      }
-    }
-    @media print {
-      dialog[open] {
-        margin: 12mm auto;
-      }
-      dialog img {
-        height: 260px;
-      }
-    }
-
-    #collection {
-      display: block;
-      background: #fff9ef;
-    }
-    #cards {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 20px;
-      margin-top: 30px;
-    }
-    #cards button {
-      border-radius: 24px;
-      padding: 22px;
-      text-align: left;
-      background: #d2c4fa;
-    }
-    #cards button:nth-child(2) {
-      background: #ffe9a8;
-    }
-    #cards button:nth-child(3) {
-      background: #c7e6fb;
-    }
-    #cards img {
-      width: 100%;
-      height: 17vw;
-      object-fit: contain;
-      transition: transform 0.4s;
-    }
-    #cards button:hover img {
-      transform: translateY(-8px);
-    }
-    #cards strong {
-      font-size: 32px;
-      letter-spacing: -0.07em;
-    }
-    #cards .row {
-      flex-wrap: wrap;
-      gap: 4px;
-    }
-    #plan .row:has(button) {
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 7px;
-    }
-    #plan button {
-      padding: 9px;
-    }
-    .jump {
-      display: none;
-    }
-    @media (max-width: 900px) {
-      #cards {
-        grid-template-columns: 1fr;
-      }
-      #cards img {
-        height: 42vw;
-      }
-      .jump {
-        display: block;
-        font-size: 14px;
-      }
-      header {
-        gap: 4px;
-      }
-      header .pill {
-        gap: 12px;
-        padding: 9px;
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      #cards img {
-        transition: none;
-      }
-    }
-  </style>
-  <main id="inicio">
-    <header>
-      <a class="logo" href="#inicio">miga<sup>®</sup></a>
-      <a class="jump" href="#collection">Sofás ↓</a>
-      <nav>
-        <a href="#collection">Colección</a><a href="#fit">Medidas</a
-        ><a href="#details">Materiales</a><a href="#studio">El estudio</a>
-      </nav>
-      <button class="pill" onclick="order()">
-        <svg
-          width="19"
-          height="21"
-          viewBox="0 0 20 22"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="1.6"
-        >
-          <path d="M3 7h14l1 13H2zM6 9V5a4 4 0 0 1 8 0v4" /></svg
-        >Mi pedido (<span id="count" style="margin: 0 -12px">0</span>)
-      </button>
-    </header>
-    <h1>Nube</h1>
-    <div class="stage"><img id="piece" src="2.webp" alt="Sofá Nube" /></div>
-    <a class="stamp" href="#collection" aria-label="Ver colección"
-      ><svg viewBox="0 0 140 140">
-        <path id="star" fill="#ffeb50" />
-        <g
-          fill="none"
-          stroke="currentColor"
-          stroke-width="5"
-          stroke-linecap="round"
-        >
-          <path d="M39 74Q68 124 102 74" />
-          <path stroke-width="9" d="M58 48v12m24-12v12" />
-        </g></svg
-    ></a>
-    <div class="controls">
-      <div>
-        Color · <b id="color"></b>
-        <div class="dots"></div>
-      </div>
-      <div class="switch">
-        <button class="round" onclick="move(-1)" aria-label="Anterior">
-          ←
-        </button>
-        <div aria-live="polite">
-          <b id="size"></b><small id="widthLabel"></small>
-        </div>
-        <button class="round" onclick="move(1)" aria-label="Siguiente">
-          →
-        </button>
-      </div>
-      <button class="pill black" onclick="order(true)">
-        Preparar pedido · <b id="price"></b><span>↗</span>
-      </button>
-    </div>
-  </main>
-
-  <section id="collection">
-    MIGA / COLECCIÓN 01
-    <h2>Tres formas de descansar.</h2>
-    <p>
-      Elige una silueta y prueba los colores. Imágenes conceptuales, medidas y
-      precios orientativos sujetos a confirmación.
-    </p>
-    <div id="cards"></div>
-  </section>
-  <figure id="casa">
-    <img
-      src="casa.webp"
-      alt="Nube en bouclé mandarina con mesa azul en un salón soleado de Valencia"
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Descubre los sofás de Miga Estudio, en Valencia. Prueba cinco colores de bouclé, comprueba las medidas y pide un presupuesto personalizado."
     />
-    <figcaption class="row">
-      <b>Casa Ruzafa · Valencia</b
-      ><a
-        href="#inicio"
-        onclick="
-          n = 2;
-          c = 0;
-          render();
-        "
-        >Usar esta combinación ↗</a
-      >
-    </figcaption>
-  </figure>
-  <section id="fit">
-    <div>
-      01 / SIMULADOR DE ESPACIO
-      <h2>¿Cabe en<br />tu salón?</h2>
-      <p>
-        Mide el tramo libre de pared y compara las tres piezas desde arriba. Te
-        mostramos el margen que queda al centrar cada una.
-      </p>
-      <a class="pill" href="#inicio">Ver mi selección ↑</a>
-    </div>
-    <div id="plan">
-      <div class="row">
-        <label for="cm">Pared libre</label><b id="lengthText"></b>
-      </div>
-      <input
-        type="range"
-        min="90"
-        max="550"
-        value="300"
-        id="cm"
-        oninput="plan()"
-      />
-      <div class="row">
-        <button
-          onclick="
-            n = 1;
-            render();
-          "
-        >
-          Butaca</button
-        ><button
-          onclick="
-            n = 2;
-            render();
-          "
-        >
-          2 plazas</button
-        ><button
-          onclick="
-            n = 3;
-            render();
-          "
-        >
-          3 plazas
+    <title>Miga Estudio — Sofás de diseño en Valencia</title>
+    <link rel="icon" href="miga.svg" />
+    <link rel="preload" href="font.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="stylesheet" href="store.css" />
+    <script defer src="catalog.js"></script>
+    <script defer src="store.js"></script>
+  </head>
+  <body>
+    <main>
+      <div id="inicio">
+        <header>
+          <a class="logo" href="#inicio" aria-label="Miga, inicio"
+            >miga<sup>®</sup></a
+          >
+          <nav id="nav" aria-label="Principal">
+            <a href="#collection">Colección</a>
+            <a href="#fit">Medidas</a>
+            <a href="#details">Materiales</a>
+            <a href="#studio">El estudio</a>
+            <a href="#contact">Contacto</a>
+          </nav>
+          <button id="bag" class="pill">
+            <svg
+              width="20"
+              height="22"
+              viewBox="0 0 20 22"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.6"
+              aria-hidden="true"
+            >
+              <path d="M3 7h14l1 13H2zM6 9V5a4 4 0 0 1 8 0v4" />
+            </svg>
+            <span>Mi selección (<span id="count">0</span>)</span>
+          </button>
+          <button
+            id="menu"
+            aria-label="Menú"
+            aria-expanded="false"
+            aria-controls="nav"
+          >
+            <span></span><span></span>
+          </button>
+        </header>
+        <h1 aria-live="polite">Nube</h1>
+        <div class="stage">
+          <img id="piece" src="2.webp" alt="Sofá Nube" fetchpriority="high" />
+        </div>
+        <a class="stamp" href="#studio" aria-label="Conoce Miga Estudio">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <path id="star" fill="#ffeb50" />
+            <defs>
+              <path
+                id="ring"
+                d="M70 70m-46 0a46 46 0 1 1 92 0a46 46 0 1 1 -92 0"
+              />
+            </defs>
+            <text>
+              <textPath href="#ring" textLength="287">
+                MIGA ESTUDIO • VALENCIA •
+              </textPath>
+            </text>
+            <g
+              fill="none"
+              stroke="currentColor"
+              stroke-width="5"
+              stroke-linecap="round"
+            >
+              <path d="M44 74Q68 111 96 74" />
+              <path stroke-width="8" d="M60 52v11m20-11v11" />
+            </g>
+          </svg>
+        </a>
+        <button class="round arrow" id="prev" aria-label="Modelo anterior">
+          <svg viewBox="0 0 32 32"><path d="M28 16H4m11-11L4 16l11 11" /></svg>
         </button>
+        <button class="round arrow" id="next" aria-label="Modelo siguiente">
+          <svg viewBox="0 0 32 32"><path d="M4 16h24M17 5l11 11-11 11" /></svg>
+        </button>
+        <div id="thumbs" role="group" aria-label="Modelos"></div>
+        <div class="controls">
+          <div>
+            Color · <b id="color"></b>
+            <div
+              class="dots"
+              role="group"
+              aria-label="Color de la tapicería"
+            ></div>
+          </div>
+          <div class="sizes">
+            Tamaño · <b id="widthLabel"></b>
+            <div id="options" role="group" aria-label="Tamaño del sofá"></div>
+          </div>
+          <button class="pill black" id="quote">
+            <span>Pedir presupuesto</span><b id="price"></b>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 19 19 5M5 5h14v14" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <div id="wall"></div>
-      <div id="top"></div>
-      <p id="result" aria-live="polite"></p>
-      <small
-        >Vista en planta · Fondo de 98 cm. Comprueba también el paso y la
-        apertura de puertas.</small
+      <section id="collection">
+        <span class="kicker">01 / Colección</span>
+        <h2>Tres formas de descansar.</h2>
+        <p>
+          Elige una silueta y prueba cómo cambia con cada color. Todas las
+          piezas están tapizadas en bouclé de rizo corto.
+        </p>
+        <div id="cards"></div>
+        <small
+          >Imágenes conceptuales. Precios y medidas orientativos, sujetos a
+          confirmación del estudio.</small
+        >
+      </section>
+      <figure id="casa">
+        <img
+          src="casa.webp"
+          width="1672"
+          height="941"
+          loading="lazy"
+          alt="Nube en bouclé mandarina con mesa azul en un salón soleado de Valencia"
+        />
+        <figcaption class="row">
+          <b>Casa Ruzafa · Valencia</b
+          ><a href="#inicio" id="inspiration">Usar esta combinación ↗</a>
+        </figcaption>
+      </figure>
+      <section id="fit">
+        <div>
+          <span class="kicker">02 / Simulador de espacio</span>
+          <h2>¿Cabe en<br />tu salón?</h2>
+          <p>
+            Mide el tramo libre de pared y compara las cinco piezas desde
+            arriba. Te mostramos el margen que queda al centrar cada una.
+          </p>
+          <a class="pill" href="#inicio">Ver mi selección ↑</a>
+        </div>
+        <div id="plan">
+          <div class="row">
+            <label for="cm">Pared libre</label><b id="lengthText"></b>
+          </div>
+          <input type="range" min="90" max="550" value="300" id="cm" />
+          <div class="row" id="variants"></div>
+          <div id="wall"></div>
+          <div id="top"></div>
+          <p id="result" aria-live="polite"></p>
+          <small
+            >Vista en planta · Fondo de 98 cm. Comprueba también el paso y la
+            apertura de puertas.</small
+          >
+        </div>
+      </section>
+      <section id="details">
+        <div>
+          <span class="kicker">03 / Materiales</span>
+          <h2>Cuestión<br />de tacto.</h2>
+          <p>
+            El bouclé forma pequeños bucles que dan relieve a la superficie.
+            Elige un tono para verlo de cerca.
+          </p>
+          <div class="dots" role="group" aria-label="Muestras de bouclé"></div>
+          <details open>
+            <summary>Medidas de tu pieza</summary>
+            <p id="measure"></p>
+          </details>
+          <details>
+            <summary>Tapicería y cuidados</summary>
+            <p>
+              Aspira con un cepillo suave y seca las manchas a toques con un
+              paño húmedo, sin frotar.
+            </p>
+          </details>
+          <a class="pill" href="#inicio">Ver en mi sofá ↑</a>
+        </div>
+        <figure id="texture">
+          <img
+            src="2.webp"
+            loading="lazy"
+            alt="Detalle de la tapicería de Nube"
+          />
+          <figcaption></figcaption>
+        </figure>
+      </section>
+      <section id="studio">
+        <svg viewBox="0 0 300 180" fill="#ffeb50" aria-hidden="true">
+          <path
+            d="M10 160V80a48 48 0 0 1 94 0 47 47 0 0 1 92 0 48 48 0 0 1 94 0v80Z"
+          />
+          <path
+            stroke="#17151a"
+            stroke-width="8"
+            fill="none"
+            d="M130 85v16m40-16v16m-55 10q35 45 70 0"
+          />
+        </svg>
+        <div>
+          <span class="kicker">04 / Miga Estudio</span>
+          <h2>Desde<br />Valencia.</h2>
+          <p>
+            Diseñamos muebles para casas llenas de color. Nube nació en un piso
+            de Ruzafa, de una pregunta muy sencilla. ¿Cómo hacemos sitio para
+            dos sin llenar el salón?
+          </p>
+          <a class="pill" href="#collection">Explorar la colección ↑</a>
+        </div>
+      </section>
+      <section id="contact">
+        <div>
+          <span class="kicker">05 / Contacto</span>
+          <h2>¿Hablamos?</h2>
+          <p>
+            Si dudas entre dos piezas o necesitas ayuda con las medidas,
+            cuéntanos cómo es tu salón.
+          </p>
+          <button class="pill black" id="ask">Escribir al estudio ↗</button>
+        </div>
+        <div>
+          <details open>
+            <summary>¿Cómo pido un presupuesto?</summary>
+            <p>
+              Elige el sofá, el tamaño y el color. Pulsa «Pedir presupuesto» y
+              deja tus datos. El estudio revisará tu combinación antes de
+              confirmar el precio. La solicitud no implica ningún pago.
+            </p>
+          </details>
+          <details>
+            <summary>¿El precio incluye transporte?</summary>
+            <p>
+              El precio indicado incluye IVA. Añade tu localidad y cualquier
+              dificultad de acceso al mensaje para que el estudio pueda valorar
+              el transporte y el plazo de entrega.
+            </p>
+          </details>
+          <details>
+            <summary>¿Puedo guardar mi diseño?</summary>
+            <p>
+              Al pedir presupuesto, la pieza se guarda en «Mi selección» en este
+              navegador. Desde ahí puedes editarla, imprimirla o guardarla en
+              PDF.
+            </p>
+          </details>
+          <details id="privacy">
+            <summary>¿Para qué se usan mis datos?</summary>
+            <p>
+              El equipo de Miga Estudio guarda tu solicitud y tus datos de
+              contacto para preparar la propuesta y hacer seguimiento. Puedes
+              solicitar su corrección o eliminación escribiendo al estudio desde
+              esta sección.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <a class="logo" href="#inicio">miga<sup>®</sup></a>
+      <span
+        >Estudio ficticio · Demo comercial<small
+          >developed by albert nieves</small
+        ></span
       >
-    </div>
-  </section>
-  <section id="details">
-    <div>
-      02 / MATERIALES
-      <h2>Curvas para<br />quedarse.</h2>
-      <p>
-        Medidas orientativas para comparar los diseños. Elige la pieza que cabe
-        en tu salón.
-      </p>
-      <a class="pill" href="#inicio">Personalizar ↑</a>
-    </div>
-    <div>
-      <details open>
-        <summary>Medidas de tu pieza</summary>
-        <p id="measure"></p>
-      </details>
-      <details>
-        <summary>Tapicería y cuidados</summary>
-        <p>
-          Bouclé de rizo corto. Aspira con un cepillo suave y seca las manchas a
-          toques con un paño húmedo, sin frotar.
-        </p>
-      </details>
-      <details>
-        <summary>Fabricación y entrega</summary>
-        <p>
-          Las piezas son propuestas de diseño. El estudio debe validar tejido,
-          medidas, disponibilidad y entrega antes de aceptar un pedido.
-        </p>
-      </details>
-    </div>
-  </section>
-  <section id="studio">
-    <svg viewBox="0 0 300 180" fill="#ffeb50">
-      <path
-        d="M10 160V80a48 48 0 0 1 94 0 47 47 0 0 1 92 0 48 48 0 0 1 94 0v80Z"
-      />
-      <path
-        stroke="#17151a"
-        stroke-width="8"
-        fill="none"
-        d="M130 85v16m40-16v16m-55 10q35 45 70 0"
-      />
-    </svg>
-    <div>
-      03 / MIGA ESTUDIO
-      <h2>Desde<br />Valencia.</h2>
-      <p>
-        Somos un estudio de interiorismo que diseña muebles para casas llenas de
-        color. Nube nació en un piso de Ruzafa, de una pregunta muy sencilla.
-        ¿Cómo hacemos sitio para dos sin llenar el salón?
-      </p>
-      <a class="pill" href="#inicio">Diseñar mi Nube ↑</a>
-    </div>
-  </section>
-  <footer>
-    <span class="logo">miga</span><span>Estudio ficticio · Demo comercial<small>developed by albert nieves</small></span>
-  </footer>
-  <dialog>
-    <div class="row">
-      <strong>MIGA / VALENCIA</strong
-      ><button class="round" aria-label="Cerrar" onclick="box.close()">
-        ×
-      </button>
-    </div>
-    <div id="body"></div>
-  </dialog>
-  <script>
-    const $ = (s) => document.querySelector(s),
-      box = $("dialog"),
-      root = document.documentElement,
-      reduce = matchMedia("(prefers-reduced-motion:reduce)");
-    const colors = [
-      ["Mandarina", "#ef411a", "none", "#d2c4fa"],
-      [
-        "Azul Klein",
-        "#3047df",
-        "hue-rotate(222deg) brightness(1.3)",
-        "#ffcfbc",
-      ],
-      [
-        "Pistacho",
-        "#93ae40",
-        "hue-rotate(65deg) saturate(.62) brightness(1.4)",
-        "#ffe9a8",
-      ],
-      [
-        "Rosa chicle",
-        "#f17bab",
-        "hue-rotate(321deg) saturate(.74) brightness(1.5)",
-        "#c7e6fb",
-      ],
-      ["Grafito", "#383435", "grayscale(1) brightness(.65)", "#e1dfd7"],
-    ];
-    let n = 2,
-      c = 0,
-      saved = null;
-    const widths = [0, 112, 188, 264, 216, 228],
-      prices = [0, 890, 1490, 2090, 1290, 1390],
-      money = (i) => prices[i].toLocaleString("de-DE") + " €",
-      label = (i) => (i === 1 ? "Butaca" : Math.min(i, 3) + " plazas");
-    $("#star").setAttribute(
-      "d",
-      Array.from({ length: 32 }, (_, i) => {
-        let a = (i * Math.PI) / 16,
-          r = i % 2 ? 57 : 70;
-        return (
-          (i ? "L" : "M") +
-          (70 + r * Math.cos(a)) +
-          " " +
-          (70 + r * Math.sin(a))
-        );
-      }).join("") + "Z",
-    );
-    colors.forEach(([name, col], i) => {
-      let b = document.createElement("button");
-      b.style.setProperty("--c", col);
-      b.setAttribute("aria-label", name);
-      b.onclick = () => {
-        c = i;
-        render();
-      };
-      $(".dots").append(b);
-    });
-    const names = ["", "Nube", "Nube", "Nube", "Lino", "Duna"],
-      models = [2, 4, 5],
-      refs = { 2: "1601975764022", 4: "1601561396775", 5: "11000037487693" };
-    const imageFor = (n) => n + ".webp";
-    function pick(i) {
-      n = i;
-      c = i === 4 ? 2 : i === 5 ? 1 : 0;
-      render();
-      location.hash = "inicio";
-      scrollTo(0, 0);
-    }
-    $("#cards").innerHTML = models
-      .map(
-        (i, k) =>
-          `<button onclick="pick(${i})"><img src="${imageFor(i)}" alt="" style="filter:${colors[[0, 2, 1][k]][2]}"><div class="row"><strong>${names[i]} ↗</strong>${money(i)}</div><small>${label(i)} · ${widths[i]} cm</small><p>${["Brazos redondos y respaldo envolvente.", "Líneas rectas y bolsillo lateral.", "Asiento bajo y dos cojines sueltos."][k]}</p></button>`,
-      )
-      .join("");
-    $("#plan .row:has(button)").innerHTML = [1, 2, 3, 4, 5]
-      .map(
-        (i) =>
-          `<button onclick="n=${i};render()">${i === 1 ? "Butaca" : i < 4 ? "Nube " + i : names[i]}</button>`,
-      )
-      .join("");
-    function exportRequest() {
-      const [i, j] = saved,
-        a = document.createElement("a");
-      a.href = URL.createObjectURL(
-        new Blob(
-          [
-            JSON.stringify(
-              {
-                ref: refs[i],
-                color: j,
-                model: names[i],
-                width: widths[i],
-                price: prices[i],
-              },
-              null,
-              2,
-            ),
-          ],
-          { type: "application/json" },
-        ),
-      );
-      a.download = "Miga-" + names[i] + ".json";
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    }
-    function plan() {
-      const wall = Number($("#cm").value),
-        w = widths[n],
-        max = Math.max(w, wall, 205);
-      $("#lengthText").textContent = wall + " cm";
-      $("#wall").style.width = (100 * wall) / max + "%";
-      $("#top").style.width = (100 * w) / max + "%";
-      $("#top").style.aspectRatio = w + "/98";
-      $("#top").style.setProperty("--fabric", colors[c][1]);
-      $("#top").innerHTML = "<i></i>".repeat(Math.min(n, 3));
-      $("#result").textContent =
-        w +
-        " cm · " +
-        (wall < w
-          ? "Faltan " + (w - wall) + " cm"
-          : wall === w
-            ? "Ajuste exacto, sin margen"
-            : ((wall - w) / 2).toLocaleString("es-ES") +
-              " cm libres a cada lado");
-      document
-        .querySelectorAll("#plan button")
-        .forEach((b, i) => b.setAttribute("aria-pressed", i + 1 === n));
-    }
-    function render() {
-      plan();
-      $("h1").textContent = names[n];
-      let [name, , tone, bg] = colors[c];
-      root.style.setProperty("--tone", tone);
-      root.style.setProperty("--bg", bg);
-      root.style.setProperty(
-        "--w",
-        (innerWidth <= 900 ? [0, 67, 86, 97, 94, 94] : [0, 48, 68, 85, 79, 79])[
-          n
-        ] + "%",
-      );
-      $("#piece").src = n + ".webp";
-      $("#piece").alt = names[n] + " · " + label(n) + " · " + name;
-      $("#color").textContent = name;
-      $("#size").textContent = label(n);
-      $("#widthLabel").textContent = widths[n] + " cm";
-      $("#price").textContent = money(n);
-      $("#measure").textContent =
-        widths[n] +
-        " cm de ancho × 98 cm de fondo × 74 cm de alto. Asiento a 42 cm del suelo.";
-      document
-        .querySelectorAll(".dots button")
-        .forEach((b, i) => b.setAttribute("aria-pressed", i === c));
-    }
-    let touch;
-    $("main").addEventListener("touchstart", (e) => (touch = e.touches[0]), {
-      passive: true,
-    });
-    $("main").addEventListener("touchend", (e) => {
-      if (!touch) return;
-      let t = e.changedTouches[0],
-        dx = t.clientX - touch.clientX;
-      if (
-        Math.abs(dx) > 55 &&
-        Math.abs(dx) > 2 * Math.abs(t.clientY - touch.clientY)
-      )
-        move(dx < 0 ? 1 : -1);
-      touch = null;
-    });
-    function move(d) {
-      n = ((n + 4 + d) % 5) + 1;
-      render();
-      if (!reduce.matches)
-        $("#piece").animate(
-          [
-            {
-              opacity: 0,
-              transform: "translateX(" + d * 60 + "px) scale(.93)",
-            },
-            { opacity: 1, transform: "none" },
-          ],
-          { duration: 480, easing: "ease-out" },
-        );
-    }
-    function save(v) {
-      saved = v;
-      $("#count").textContent = +!!v;
-      try {
-        localStorage.miga = JSON.stringify(v);
-      } catch {}
-    }
-    function edit() {
-      if (saved) {
-        [n, c] = saved;
-        render();
-      }
-      box.close();
-      location.hash = "inicio";
-      scrollTo(0, 0);
-    }
-    function order(add = false) {
-      if (add) save([n, c]);
-      let [i, j] = saved || [n, c];
-      $("#body").innerHTML = saved
-        ? `<h2>Tu ${names[i]}</h2><img src="${i}.webp" style="filter:${colors[j][2]}" alt="${names[i]}"><div class="row"><b>${label(i)} · ${colors[j][0]}</b><button onclick="edit()">Editar ↗</button></div>Bouclé · ${widths[i]} × 98 × 74 cm<hr><div class="row">Total con IVA <strong>${money(i)}</strong></div><small>Precio orientativo. Plazo y transporte por confirmar.</small><p>Pedido de demostración. No se realizará ningún cobro ni envío.</p><button class="pill black" onclick="print()">Imprimir o guardar PDF ↓</button>${refs[i] ? '<button class="pill" style="margin-top:12px" onclick="exportRequest()">Descargar solicitud para el estudio</button>' : "<p>Variante conceptual sin proveedor asignado.</p>"}<button style="margin-top:20px" onclick="save(null);order()">Eliminar pieza</button>`
-        : '<h2>Tu pedido está vacío</h2><button class="pill black" onclick="edit()">Personalizar sofá</button>';
-      if (!box.open) box.showModal();
-    }
-    try {
-      let v = JSON.parse(localStorage.miga);
-      if (
-        Array.isArray(v) &&
-        v.length === 2 &&
-        v.every(Number.isInteger) &&
-        prices[v[0]] &&
-        colors[v[1]]
-      ) {
-        save(v);
-        [n, c] = v;
-      }
-    } catch {}
-    render();
-    onresize = render;
-    onscroll = () => {
-      if (reduce.matches) return;
-      root.style.setProperty(
-        "--crop",
-        Math.max(0, 10 - (scrollY / innerHeight) * 14) + "%",
-      );
-      let y = Math.min(scrollY, innerHeight);
-      root.style.setProperty("--shift", y * 0.28 + "px");
-      root.style.setProperty("--lift", -y * 0.15 + "px");
-      $(".stamp").style.translate = "0 " + y * 0.45 + "px";
-    };
-  </script>
+      <a href="crm">Acceso al CRM ↗</a>
+      <a href="#inicio">Volver arriba ↑</a>
+    </footer>
+    <dialog aria-labelledby="modal-title">
+      <div class="row">
+        <strong>MIGA / VALENCIA</strong
+        ><button class="round" aria-label="Cerrar" id="close">×</button>
+      </div>
+      <div id="body"></div>
+    </dialog>
+    <template id="request-form">
+      <form method="post">
+        <label
+          >Nombre<input name="name" autocomplete="name" maxlength="90" required
+        /></label>
+        <label
+          >Correo electrónico<input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            required
+        /></label>
+        <label
+          >Teléfono (opcional)<input
+            name="phone"
+            type="tel"
+            autocomplete="tel"
+            maxlength="30"
+        /></label>
+        <label
+          >Mensaje<textarea
+            name="message"
+            rows="3"
+            maxlength="1500"
+            placeholder="Localidad, medidas, dudas…"
+          ></textarea>
+        </label>
+        <label class="check"
+          ><input name="consent" type="checkbox" required /> Acepto que Miga
+          Estudio guarde mis datos para responder y hacer seguimiento de esta
+          solicitud.</label
+        >
+        <p role="alert"></p>
+        <button class="pill black">Enviar solicitud ↗</button>
+      </form>
+    </template>
+  </body>
 </html>
