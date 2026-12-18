@@ -114,10 +114,19 @@ test("Cerrar sesión bloquea las fichas abiertas en otra pestaña", async ({
   const second = await context.newPage();
   await second.goto(shop.url + "/crm");
   await second.locator("#results .item").click();
-  await expect(second.locator("dialog")).toBeVisible();
+  await expect(second.getByRole("dialog", { name: /Solicitud/ })).toBeVisible();
+  const warehouse = await context.newPage();
+  await warehouse.goto(shop.url + "/crm");
+  await warehouse.locator("#inventory").click();
+  await warehouse.locator("button.stock-row").first().click();
+  await expect(warehouse.locator("#stock-dialog")).toBeVisible();
   await page.locator("#logout").click();
   await expect(second.locator("#login")).toBeVisible();
-  await expect(second.locator("dialog")).not.toBeVisible();
+  await expect(second.locator("dialog[open]")).toHaveCount(0);
+  await expect(warehouse.locator("#login")).toBeVisible();
+  await expect(warehouse.locator("dialog[open]")).toHaveCount(0);
+  await expect(warehouse.locator("#stock-body")).toBeEmpty();
+  await expect(warehouse.locator("#results")).toBeEmpty();
   await expect(second.locator("#results")).toBeEmpty();
 });
 
@@ -405,4 +414,124 @@ test.describe("Retorno de Stripe Checkout", () => {
     );
     await expect(page.locator("#results .order-item")).toHaveCount(1);
   });
+});
+
+test("Almacén en móvil, reposición, entrega parcial y exportación filtrada", async ({
+  page,
+  shop,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shop.login();
+  await page.getByRole("button", { name: "Almacén", exact: true }).click();
+  await expect(page.locator("button.stock-row")).toHaveCount(25);
+  await page.locator("#search").fill("M02-MAN");
+  await page.locator("button.stock-row").click();
+  await page.getByLabel("Controlar existencias").check();
+  await page.getByText("Guardar configuración").click();
+  await page.getByLabel("Existencias físicas").fill("1");
+  await page.getByLabel("Motivo del ajuste").fill("Saldo inicial");
+  await page.getByText("Guardar recuento").click();
+  await expect(page.locator(".stock-tip")).toContainText("Reponer 4");
+  await page.getByLabel("Proveedor", { exact: true }).fill("Taller Prueba");
+  await page.getByLabel("Coste unitario sin IVA (€)").fill("412.36");
+  await page.getByLabel("Entrega prevista").fill("2024-01-02");
+  await page.getByText("Registrar compra").click();
+  await expect(page.getByLabel("Unidades recibidas")).toHaveValue("4");
+  await page.getByLabel("Unidades recibidas").fill("2");
+  await page.getByText("Registrar recepción").click();
+  await expect(page.locator("#stock-log")).toContainText("Recepción #1");
+  await expect(page.locator("#stock-free")).toHaveText("3");
+  await expect(page.locator("#stock-incoming")).toHaveText("2");
+  await expect(page.locator("#stock-summary")).toContainText("824,72 €");
+  await page.locator("#stock-close").click();
+  await page.locator("#stock-filter").selectOption("late");
+  await expect(page.locator(".stock-row .tag")).toHaveText("Con retraso");
+  const download = page.waitForEvent("download");
+  await page.locator("#export-stock").click();
+  const file = await download;
+  const csv = require("node:fs").readFileSync(await file.path(), "utf8");
+  expect(csv.split("\r\n")).toHaveLength(2);
+  expect(csv).toContain('"M02-MAN"');
+  expect(csv).toContain('"3";"0";"3";"2"');
+  expect(csv).not.toContain("Taller Prueba");
+  expect(csv).toContain('"824,72"');
+  for (const width of [320, 390, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+  }
+  await page.locator("button.stock-row").click();
+  await expect(page.locator("#stock-log")).toContainText("Saldo inicial");
+  await page.keyboard.press("Escape");
+  await page.locator("#logout").click();
+  await expect(page.locator("#stock-body")).toBeEmpty();
+});
+
+test("Al agotarse un tejido sigue disponible el presupuesto y se puede elegir otro color", async ({
+  page,
+  shop,
+}) => {
+  await shop.login();
+  await page.locator("#inventory").click();
+  await page.locator("button.stock-row").filter({ hasText: "M02-MAN" }).click();
+  await page.getByLabel("Controlar existencias").check();
+  await page.getByText("Guardar configuración").click();
+  await expect(page.locator("#stock-log")).toContainText("mínimo");
+  await page.goto(shop.url);
+  await expect(page.locator("#add")).toBeDisabled();
+  await expect(page.locator("#add")).toContainText("Agotado");
+  await expect(page.locator("#quote")).toBeEnabled();
+  await page.locator('#inicio [aria-label="Pistacho"]').click();
+  await expect(page.locator("#add")).toBeEnabled();
+});
+
+test("Desde una reserva de almacén se localiza el pedido y se libera la última unidad", async ({
+  page,
+  shop,
+  context,
+}) => {
+  await shop.login();
+  await page.locator("#inventory").click();
+  const row = page.locator("button.stock-row").filter({ hasText: "M02-MAN" });
+  await row.click();
+  await page.getByLabel("Controlar existencias").check();
+  await page.getByText("Guardar configuración").click();
+  await page.getByLabel("Existencias físicas").fill("1");
+  await page.getByLabel("Motivo del ajuste").fill("Recuento inicial");
+  await page.getByText("Guardar recuento").click();
+  await expect(page.locator("#stock-free")).toHaveText("1");
+  await page.locator("#stock-close").click();
+  const buyer = await context.newPage();
+  await buyer.goto(shop.url);
+  await buyer.locator("#add").click();
+  await expect(
+    buyer.getByRole("button", { name: /Aumentar cantidad/ }),
+  ).toBeDisabled();
+  await buyer.locator("#continue").click();
+  await buyer.getByLabel("Nombre y apellidos").fill("Prueba de reserva");
+  await buyer.getByLabel("Correo electrónico").fill("stock@example.test");
+  await buyer.getByLabel("Teléfono").fill("600000000");
+  await buyer.getByRole("checkbox").check();
+  await buyer.locator("#pay").click();
+  await expect(buyer.locator("#notice")).toContainText("Reserva de almacén");
+  await page.bringToFront();
+  await page.locator("#refresh").click();
+  await expect(page.locator("#stock-held")).toHaveText("1");
+  await row.click();
+  await page.getByRole("button", { name: /MIGA-.*1 uds/ }).click();
+  await page.locator("#results .order-item").click();
+  await expect(page.locator("#order-card")).toContainText("Prueba de reserva");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByText("Cancelar pedido").click();
+  await expect(page.locator("#order-card")).toContainText("Cancelado");
+  await page.locator("#close").click();
+  await page.locator("#inventory").click();
+  await expect(page.locator("#stock-held")).toHaveText("0");
+  await expect(page.locator("#stock-free")).toHaveText("1");
+  await buyer.bringToFront();
+  await buyer.getByText("Actualizar estado").click();
+  await expect(buyer.locator("#payment")).toHaveText("Cancelado");
 });

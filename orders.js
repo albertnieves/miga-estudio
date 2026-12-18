@@ -1,3 +1,4 @@
+const { createInventory } = require("./inventory");
 const { createHash, randomBytes } = require("node:crypto");
 const Stripe = require("stripe");
 const {
@@ -193,6 +194,8 @@ function createOrders(db, transaction, payments) {
     CREATE INDEX IF NOT EXISTS order_timeline ON order_events(orderId,id);
     CREATE TABLE IF NOT EXISTS stripe_events (id TEXT PRIMARY KEY, created TEXT NOT NULL);
   `);
+  const inventory = createInventory(db, transaction);
+  const demoLifetime = 30 * 60 * 1000;
   const now = () => new Date().toISOString();
   const get = (id) => db.prepare("SELECT * FROM orders WHERE id=?").get(id);
   const log = (id, text) =>
@@ -228,8 +231,20 @@ function createOrders(db, transaction, payments) {
       provider,
       items: JSON.parse(row.items),
     };
+    const reserved =
+      row.reserved ??
+      db
+        .prepare(
+          "SELECT coalesce(sum(quantity),0) AS qty FROM reservations WHERE orderId=?",
+        )
+        .get(id).qty;
+    if (payment === "pending" && provider === "demo" && reserved)
+      result.holdUntil = new Date(
+        Date.parse(created) + demoLifetime,
+      ).toISOString();
     if (privateView) {
       result.buyer = JSON.parse(row.buyer);
+      result.reserved = reserved;
       result.revision = revision;
       result.history =
         history ??
@@ -259,8 +274,25 @@ function createOrders(db, transaction, payments) {
         row.revision,
       );
     check(result.changes, "El pedido ha cambiado. Actualiza el panel.", 409);
+    inventory.settle(updated);
     log(row.id, description);
     return get(row.id);
+  }
+
+  // Una sesión de Stripe solo se libera con confirmación del proveedor.
+  // El simulador limpia las reservas abandonadas al atender la siguiente consulta.
+  function expire() {
+    const cutoff = new Date(Date.now() - demoLifetime).toISOString();
+    const stale = db
+      .prepare(
+        "SELECT * FROM orders WHERE provider='demo' AND payment='pending' AND created<=? AND id IN (SELECT orderId FROM reservations)",
+      )
+      .all(cutoff);
+    if (stale.length)
+      transaction(() => {
+        for (const row of stale)
+          change(row, { payment: "expired" }, "Reserva de prueba caducada");
+      });
   }
 
   function applySession(id, session) {
@@ -412,6 +444,7 @@ function createOrders(db, transaction, payments) {
             vat,
             mode,
           );
+          inventory.reserve(id, items);
           log(
             id,
             "Pedido registrado · " +
@@ -627,10 +660,12 @@ function createOrders(db, transaction, payments) {
       timeline.get(orderId).push(entry);
     }
     return db
-      .prepare("SELECT * FROM orders ORDER BY created DESC")
+      .prepare(
+        "SELECT o.*,coalesce(h.qty,0) reserved FROM orders o LEFT JOIN (SELECT orderId,sum(quantity) qty FROM reservations GROUP BY orderId) h ON h.orderId=o.id ORDER BY created DESC",
+      )
       .all()
       .map((row) => details(row, true, timeline.get(row.id) ?? []));
   }
-  return { guest, manage, webhook, list };
+  return { guest, manage, webhook, list, inventory, expire };
 }
 module.exports = { paymentConfig, createOrders };

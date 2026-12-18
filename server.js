@@ -22,6 +22,8 @@ const assets = new Set([
   "compra.js",
   "cart.js",
   "crm-orders.js",
+  "crm-inventory.js",
+  "inventory.css",
   "store.css",
   "store.js",
   "catalog.js",
@@ -102,6 +104,10 @@ function createApp({
     "Usa al menos 16 caracteres en MIGA_PASSWORD.",
   );
   const db = new DatabaseSync(database);
+  if (db.prepare("PRAGMA user_version").get().user_version > 1) {
+    db.close();
+    throw new Error("La base requiere una versión más reciente de MIGA.");
+  }
   db.exec(`
     PRAGMA foreign_keys=ON;
     PRAGMA busy_timeout=5000;
@@ -203,6 +209,10 @@ function createApp({
       if (path === "/api/payments" && method === "GET")
         return json(200, { mode: payments.mode });
       const data = method === "GET" ? null : await body(req);
+      if (path === "/api/availability" && method === "GET") {
+        orders.expire();
+        return json(200, orders.inventory.availability());
+      }
       if (
         method === "POST" &&
         [
@@ -223,6 +233,7 @@ function createApp({
           );
         }
         limit((creating ? "checkout" : "order") + ip, creating ? 30 : 150);
+        orders.expire();
         return json(200, await orders.guest(path, data));
       }
       const now = new Date().toISOString();
@@ -252,6 +263,15 @@ function createApp({
         check(remaining > 0, "Inicia sesión para continuar.", 401);
         res.setHeader("X-Session-Remaining-Ms", remaining);
       }
+      if (path.startsWith("/api/inventory") || path.startsWith("/api/orders"))
+        orders.expire();
+      if (path === "/api/inventory") {
+        if (method === "GET") return json(200, orders.inventory.list());
+        if (method === "POST") return json(200, orders.inventory.update(data));
+      }
+      const movements = path.match(/^\/api\/inventory\/([A-Z0-9-]+)$/);
+      if (movements && method === "GET")
+        return json(200, orders.inventory.history(movements[1]));
       if (path === "/api/orders" && method === "GET")
         return json(200, orders.list());
       const orderPath = path.match(/^\/api\/orders\/([0-9a-f]{16})$/);

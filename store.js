@@ -109,7 +109,30 @@ function plan() {
     b.setAttribute("aria-pressed", i + 1 === n),
   );
 }
+let availability = new Map();
+function stockLabel() {
+  const soldOut = availability.get(catalog.sku(n, c)) === 0;
+  $("#add span").textContent = soldOut ? "Agotado" : "Añadir al carrito";
+  $("#add").disabled = soldOut;
+}
+async function refreshStock() {
+  try {
+    const response = await fetch("/api/availability");
+    if (!response.ok) return;
+    const rows = await response.json();
+    availability = new Map(rows.map((row) => [row.sku, row.available]));
+    stockLabel();
+    showCart();
+  } catch {
+    /* El servidor vuelve a validar el carrito en la compra. */
+  }
+}
+window.addEventListener("pageshow", refreshStock);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshStock();
+});
 function render() {
+  stockLabel();
   const p = piece(n),
     f = fabrics[c];
   $("h1").textContent = p.name;
@@ -363,6 +386,10 @@ function showCart() {
     title.textContent = item.name;
     const price = document.createElement("small");
     price.textContent = catalog.cents(item.quantity * item.unit);
+    const available = availability.get(catalog.sku(item.piece, item.fabric));
+    if (available !== undefined)
+      price.textContent +=
+        " · " + available + (available === 1 ? " disponible" : " disponibles");
     const counter = document.createElement("div");
     counter.className = "counter";
     const control = (text, delta, label) => {
@@ -374,12 +401,9 @@ function showCart() {
     remove.className = "link";
     const less = control("−", -1, "Reducir cantidad de");
     less.disabled = item.quantity === 1;
-    counter.append(
-      less,
-      String(item.quantity),
-      control("+", 1, "Aumentar cantidad de"),
-      remove,
-    );
+    const more = control("+", 1, "Aumentar cantidad de");
+    more.disabled = available !== undefined && item.quantity >= available;
+    counter.append(less, String(item.quantity), more, remove);
     info.append(title, price, counter);
     line.append(cart.image(item), info);
     $("#cart-items").append(line);
@@ -388,6 +412,16 @@ function showCart() {
 }
 function changeCart(piece, fabric, delta) {
   try {
+    const available = availability.get(catalog.sku(piece, fabric));
+    if (delta > 0 && available !== undefined) {
+      const inCart = cart
+        .load()
+        .items.find((item) => item.piece === piece && item.fabric === fabric);
+      if ((inCart?.quantity ?? 0) + delta > available)
+        throw new Error(
+          "Ya has añadido todas las unidades disponibles de esta pieza.",
+        );
+    }
     cart.update(piece, fabric, delta);
     showCart();
   } catch (error) {

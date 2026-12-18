@@ -11,17 +11,19 @@
 - [x] Persistencia en SQLite y separación entre el formulario y los datos del CRM.
 - [x] Carrito persistente, importes calculados en servidor y pedidos con entrega, historial y reembolsos.
 - [x] Simulador local e integración de Stripe Checkout en modo de prueba con [guía de verificación](docs/PAGOS.md). SDK probado con transporte simulado.
+- [x] [Inventario y compras](docs/ALMACEN.md) con reservas por variante, reposición sugerida, costes netos, recepciones parciales, historial, filtros y CSV.
 - [x] Pruebas reproducibles de la API y del recorrido en Chromium.
 
 ## 1. Recuperación de datos y evolución del esquema · Siguiente
 
-**Riesgo actual.** SQLite conserva las fichas al reiniciar. Todavía faltan un procedimiento de restauración y una forma de actualizar bases existentes al cambiar el esquema.
+**Riesgo actual.** La base usa la versión 1 del esquema. El inventario se añade en una transacción al abrir la base anterior. Quedan por automatizar las migraciones futuras y la recuperación ante fallos.
 
-- [ ] Versionar el esquema y probar migraciones desde una copia de la versión actual.
+- [x] Introducir la versión del esquema y probar la actualización desde `4a4f626` con datos ficticios.
+- [ ] Automatizar pruebas de migración entre versiones y de conciliación de saldos, reservas y pedidos.
 - [ ] Añadir copia y restauración en un directorio aislado, con validación de integridad, permisos restrictivos y exclusión de Git.
 - [ ] Simular una migración interrumpida y una copia dañada. Documentar cómo volver a la versión anterior.
 
-**Cierre.** Restaurar en una instalación limpia, comprobar fichas, pedidos, eventos, notas, revisiones y totales, y demostrar que una restauración fallida deja intacta la base original.
+**Cierre.** Restaurar en una instalación limpia, comprobar fichas, pedidos, existencias, movimientos, compras, eventos, notas, revisiones y totales, y demostrar que una restauración fallida deja intacta la base original.
 
 ## 2. Cuentas, permisos y privacidad
 
@@ -54,7 +56,7 @@ Las pruebas de interfaz y accesibilidad pueden avanzar en paralelo con las fases
 - [ ] Probar navegación por teclado, lector de pantalla, zoom al 200 %, contraste y movimiento reducido. Ampliar la cobertura a Firefox y WebKit.
 - [ ] Ejecutar las pruebas automáticamente en GitHub Actions en cada propuesta de cambio, sin publicar la aplicación.
 - [ ] Medir carga de imágenes y tiempos de respuesta. Guardar una referencia reproducible para detectar regresiones.
-- [ ] Preparar datos de ejemplo opcionales y una guía de demostración que funcione sin credenciales de terceros.
+- [x] Preparar datos de ejemplo opcionales y una guía con `npm run demo`, sin credenciales de terceros.
 
 **Cierre.** Completar el recorrido desde el configurador hasta la venta en los tres motores de navegador, sin pérdida de datos ni bloqueos de accesibilidad. Verificar los totales al filtrar y paginar.
 
@@ -65,7 +67,9 @@ Las pruebas de interfaz y accesibilidad pueden avanzar en paralelo con las fases
 - [ ] Validar precios, IVA, transporte, garantía, devoluciones, textos legales y tratamiento de datos con responsables del negocio antes de usar información real.
 - [ ] Completar el recorrido con una cuenta de Stripe Test y la CLI usando tarjetas de prueba. Verificar autenticación reforzada, rechazo, cancelación, caducidad, entrega de eventos sin retorno del comprador y devolución en el panel de Stripe.
 - [ ] Conciliar eventos perdidos, reembolsos externos fallidos y disputas. Probar el cierre contable, los permisos de devolución y la trazabilidad por operador.
-- [ ] Definir reservas de inventario, avisos transaccionales, seguimiento del transporte y facturación. Comprobar la liberación de existencias en cancelaciones y caducidades.
+- [x] Probar reservas de existencias, liberaciones, caducidades, recepciones y salidas por envío y recogida.
+- [ ] Validar el tratamiento de devoluciones físicas y reembolsos parciales por línea, la conciliación de reservas de Stripe y la asignación de permisos de compra.
+- [ ] Añadir avisos transaccionales, seguimiento del transporte y facturación. Evaluar la gestión de varios almacenes, compras con varias referencias y albaranes de proveedor con un comercio piloto antes de ofrecer estas extensiones.
 - [ ] Hacer una revisión final de seguridad y un ensayo completo de instalación, actualización y restauración con datos ficticios.
 
 **Cierre.** Una persona ajena al desarrollo puede instalar la versión candidata siguiendo la guía. Cada requisito acordado tiene una prueba o evidencia, y no quedan defectos críticos, pérdidas de datos conocidas ni derechos de uso pendientes.

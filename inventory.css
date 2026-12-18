@@ -1,0 +1,207 @@
+.tabs {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+#stock-summary {
+  margin-left: auto;
+  color: #605d63;
+}
+.stock-row {
+  display: grid;
+  width: 100%;
+  grid-template-columns:
+    minmax(260px, 2.7fr) repeat(4, minmax(78px, 1fr))
+    minmax(124px, 1fr) 22px;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  border: none;
+  border-radius: 0;
+  padding: 17px 22px;
+  font-variant-numeric: tabular-nums;
+}
+button.stock-row {
+  border-top: 1px solid var(--line);
+}
+button.stock-row:is(:hover, :focus-visible) {
+  background: #f4efff;
+  opacity: 1;
+  outline-offset: -3px;
+}
+.stock-columns {
+  background: #f4efff;
+  font-size: 14px;
+  font-weight: 650;
+}
+.stock-columns span:not(:first-child),
+.stock-number {
+  text-align: center;
+}
+.stock-row .tag {
+  justify-self: center;
+}
+.stock-label {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.stock-label small {
+  font-weight: 500;
+  line-height: 1.45;
+}
+.stock-label img {
+  width: 80px;
+  height: 53px;
+  object-fit: contain;
+}
+.stock-number {
+  font-size: 18px;
+}
+.stock-number small {
+  display: none;
+}
+#stock-close {
+  font-size: 24px;
+  padding: 0;
+  height: 42px;
+  flex: 0 0 42px;
+}
+.stock-card,
+.stock-tip {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 18px;
+  background: #ece5ff;
+}
+.stock-tip {
+  background: #fff0aa;
+}
+#stock-body details {
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+}
+#stock-body summary {
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+}
+#stock-body p:empty {
+  display: none;
+}
+#stock-body input[type="checkbox"] {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: var(--ink);
+  margin: 0 10px 0 0;
+}
+#stock-body label:has(input[type="checkbox"]) {
+  font-weight: 700;
+}
+#stock-body [role="status"] {
+  color: #35531c;
+}
+#stock-body form[data-action="cancel"] {
+  margin: 0;
+}
+#stock-body form[data-action="cancel"] button {
+  background: transparent;
+  color: #a62916;
+  padding: 7px 0;
+  font-size: 14px;
+}
+#stock-log {
+  margin-top: 24px;
+}
+#stock-log p {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+#stock-log small {
+  font-variant-numeric: tabular-nums;
+}
+#stock-body p {
+  font-size: 14px;
+}
+@media (max-width: 1060px) {
+  .stock-row {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 16px;
+  }
+  .stock-columns,
+  .stock-row .go {
+    display: none;
+  }
+  .stock-number small {
+    display: block;
+    font-size: 12px;
+    margin: 0 0 3px;
+  }
+  .stock-row .stock-label {
+    grid-column: 1/4;
+  }
+  .stock-row .tag {
+    grid-row: 1;
+    grid-column: 4;
+    justify-self: end;
+    text-align: center;
+  }
+  .stock-number {
+    text-align: left;
+  }
+  #stock-summary {
+    font-size: 13px;
+  }
+}
+@media (max-width: 700px) {
+  .tabs {
+    gap: 0 14px;
+  }
+  .tabs button {
+    font-size: 14px;
+    padding-block: 9px;
+  }
+  #stock-summary {
+    margin-left: 0;
+  }
+  .stock-row {
+    font-size: 14px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stock-row .stock-label {
+    grid-column: 1/3;
+  }
+  .stock-label img {
+    width: 64px;
+  }
+  .stock-row .tag {
+    grid-column: 1/3;
+    grid-row: auto;
+    justify-self: start;
+  }
+  .stock-number {
+    font-size: 16px;
+  }
+  #stock-dialog .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 370px) {
+  header > span {
+    display: none;
+  }
+  .brand,
+  .shop {
+    white-space: nowrap;
+  }
+}
+#stock-body details > button {
+  font-size: 14px;
+  max-width: 100%;
+  margin: 12px 8px 0 0;
+  overflow-wrap: anywhere;
+}

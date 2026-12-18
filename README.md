@@ -2,9 +2,9 @@
 
 **Proyecto de portfolio · Node.js 24 · SQLite · Stripe Checkout · JavaScript · Playwright**
 
-[Probar en local](#probar-en-local) · [Pagos y reembolsos](docs/PAGOS.md) · [Revisión técnica](docs/REVISION.md) · [Roadmap](ROADMAP.md)
+[Probar en local](#probar-en-local) · [Inventario y compras](docs/ALMACEN.md) · [Pagos y reembolsos](docs/PAGOS.md) · [Revisión técnica](docs/REVISION.md) · [Roadmap](ROADMAP.md)
 
-Tienda y CRM de un estudio ficticio de sofás en Valencia. La web permite comparar Nube, Lino y Duna, medir el espacio disponible y elegir entre pedir un presupuesto o comprar varias piezas. El CRM reúne las consultas, los presupuestos, las fechas de seguimiento y la gestión de pedidos.
+Tienda y CRM de un estudio ficticio de sofás en Valencia. La web permite comparar Nube, Lino y Duna, medir el espacio disponible y elegir entre pedir un presupuesto o comprar varias piezas. El CRM reúne las consultas, los presupuestos, las fechas de seguimiento, los pedidos, las reservas de almacén y las compras a proveedores.
 
 El proyecto se comparte exclusivamente en GitHub. La demo funciona en local con datos ficticios. No hay un servicio en producción ni una oferta comercial activa.
 
@@ -27,6 +27,16 @@ npm start
 
 Usa el servidor de Node para trabajar con los formularios y el CRM. No sirvas la raíz del proyecto con un servidor de archivos estáticos. Podría exponer la base de datos o la clave local.
 
+## Inventario y compras
+
+![Control de inventario y compras en el CRM de MIGA](docs/almacen.jpg)
+
+Para abrir una tienda de ejemplo con pedidos y existencias, ejecuta `npm run demo` después de `npm ci`. La terminal muestra una dirección local y una clave temporal. Abre **Almacén** en el CRM. La demo usa SQLite en memoria y se descarta al cerrar el proceso.
+
+El panel distingue las piezas bajo pedido de las que tienen existencias limitadas. Cada combinación de modelo, tamaño y tapicería tiene una referencia. Puedes reconciliar el recuento físico, localizar pedidos que mantienen reservas, recibir compras por partes y descargar las referencias filtradas en CSV.
+
+[Recorrido de la demo, reglas de reposición y adaptación a otros comercios](docs/ALMACEN.md)
+
 ## Compra de prueba
 
 ![Compra con dos sofás, IVA y envío peninsular](docs/compra.jpg)
@@ -48,7 +58,7 @@ El simulador funciona sin cuenta de terceros. Con claves de prueba, el servidor 
 - **Importes** suma los presupuestos introducidos por el equipo, en céntimos. La estimación del catálogo se conserva por separado. Las solicitudes presupuestadas y ganadas requieren un importe positivo.
 - **Presupuestos** imprime los datos guardados de una ficha con pieza e importe. Las notas internas quedan fuera del PDF. El correo y el teléfono abren las aplicaciones del dispositivo.
 
-La aplicación no reserva existencias, emite facturas fiscales ni envía correos automáticos. Las imágenes son conceptuales y los precios y medidas son orientativos.
+La aplicación no emite facturas fiscales ni envía correos automáticos. Las imágenes son conceptuales y los precios y medidas son orientativos.
 
 ## Colección y medidas
 
@@ -73,7 +83,8 @@ flowchart LR
   F <-->|/api/checkout y /api/order| B
   B <-->|Sesiones, eventos y devoluciones| G[Stripe Test]
   C[CRM con sesión] <-->|/api/leads y /api/orders| B
-  B <-->|Fichas, pedidos e historial| D[(SQLite)]
+  C <-->|/api/inventory| B
+  B <-->|Fichas, pedidos, inventario e historial| D[(SQLite)]
   E[Catálogo compartido] --> A
   E --> B
   E --> C
@@ -104,6 +115,7 @@ Antes de usar datos reales, configura HTTPS, copias de seguridad y una política
 
 - `catalog.js` contiene modelos, tejidos, precios y estados compartidos. Conserva los identificadores de pieza y el orden de los tejidos para mantener las referencias históricas.
 - `index.html`, `store.js` y `store.css` implementan la tienda. `crm.html`, `crm.js` y `crm.css` implementan el panel.
+- `inventory.js` gestiona saldos, reservas y recepciones. `crm-inventory.js` e `inventory.css` implementan el panel de almacén. `demo.js` genera datos ficticios con la API local.
 - `cart.js` y `compra.js` implementan el carrito y la compra. `orders.js` controla importes, persistencia, pagos y entregas. `crm-orders.js` muestra los pedidos.
 - `server.js` sirve únicamente los recursos públicos permitidos y controla la API. El cliente usa JSON y la cabecera `X-Miga: 1` para las escrituras. El webhook de Stripe se verifica sobre el cuerpo original firmado.
 - WebP y DM Sans se sirven desde el propio proyecto. [Licencia de la fuente](OFL.txt).
@@ -125,7 +137,8 @@ Si tienes Chromium instalado, puedes omitir la descarga y ejecutar `CHROMIUM_PAT
 | --- | --- |
 | [Servidor](server.test.js) | Acceso privado, validación, intentos de acceso, conflictos, reintentos, persistencia y caducidad al reiniciar. |
 | [Pedidos](orders.test.js) | Importes, direcciones, privacidad, entrega, reintentos, cancelación, SDK de Stripe con transporte simulado, eventos firmados y reembolsos. |
-| [Navegador](e2e/miga.spec.js) | Carrito, pago simulado, retorno desde una pasarela simulada de Stripe, entrega, devolución, solicitud, seguimiento, impresión, venta, cierre entre pestañas, caducidad, fallo de red, teclado y ocho tamaños de pantalla. |
+| [Inventario](inventory.test.js) | Privacidad, compras parciales, importes, concurrencia, caducidad, reinicio, envíos, recogidas, cancelaciones y reembolsos. |
+| [Navegador](e2e/miga.spec.js) | Almacén, exportación CSV, navegación entre reservas y pedidos, carrito, pago simulado, retorno desde una pasarela simulada de Stripe, entrega, devolución, solicitud, seguimiento, impresión, venta, cierre entre pestañas, caducidad, fallo de red, teclado y ocho tamaños de pantalla. |
 
 ---
 

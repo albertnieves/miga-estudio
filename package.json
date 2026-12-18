@@ -6,8 +6,9 @@
   },
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
-    "test": "node --test server.test.js orders.test.js",
-    "test:e2e": "playwright test"
+    "test": "node --test server.test.js orders.test.js inventory.test.js",
+    "test:e2e": "playwright test",
+    "demo": "node demo.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"
