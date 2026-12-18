@@ -9,6 +9,8 @@
 - [x] Configurador, simulador de medidas y solicitud de presupuesto.
 - [x] CRM con historial, agenda, seguimiento de importes y presupuesto imprimible.
 - [x] Persistencia en SQLite y separación entre el formulario y los datos del CRM.
+- [x] Carrito persistente, importes calculados en servidor y pedidos con entrega, historial y reembolsos.
+- [x] Simulador local e integración de Stripe Checkout en modo de prueba con [guía de verificación](docs/PAGOS.md). SDK probado con transporte simulado.
 - [x] Pruebas reproducibles de la API y del recorrido en Chromium.
 
 ## 1. Recuperación de datos y evolución del esquema · Siguiente
@@ -19,7 +21,7 @@
 - [ ] Añadir copia y restauración en un directorio aislado, con validación de integridad, permisos restrictivos y exclusión de Git.
 - [ ] Simular una migración interrumpida y una copia dañada. Documentar cómo volver a la versión anterior.
 
-**Cierre.** Restaurar en una instalación limpia, comprobar fichas, notas, revisiones y totales, y demostrar que una restauración fallida deja intacta la base original.
+**Cierre.** Restaurar en una instalación limpia, comprobar fichas, pedidos, eventos, notas, revisiones y totales, y demostrar que una restauración fallida deja intacta la base original.
 
 ## 2. Cuentas, permisos y privacidad
 
@@ -34,7 +36,7 @@
 
 ## 3. Catálogo y presupuestos reproducibles
 
-**Riesgo actual.** El importe se guarda, pero el nombre, las medidas y el color se consultan en el catálogo vigente. Una edición futura podría cambiar una impresión antigua.
+**Riesgo actual.** En los presupuestos se guarda el importe y se consultan el nombre, las medidas y el color del catálogo vigente. Los pedidos ya conservan una copia de sus líneas. Una edición futura podría cambiar una impresión antigua.
 
 - [ ] Asignar identificadores estables a tejidos y variantes. Validar referencias, fotos, medidas y precios antes de guardar una edición.
 - [ ] Conservar la configuración y las condiciones de cada versión de presupuesto, con fecha, vigencia, cantidades, IVA y transporte.
@@ -61,7 +63,9 @@ Las pruebas de interfaz y accesibilidad pueden avanzar en paralelo con las fases
 - [ ] Definir qué se entregaría a una tienda, qué partes serían personalizables y qué mantenimiento se incluiría. Documentar instalación, actualización, diagnóstico y recuperación.
 - [ ] Verificar por escrito la procedencia y los derechos de uso comercial del código, las imágenes, la marca y la tipografía. El archivo `OFL.txt` cubre la fuente.
 - [ ] Validar precios, IVA, transporte, garantía, devoluciones, textos legales y tratamiento de datos con responsables del negocio antes de usar información real.
-- [ ] Si se decide incluir pagos, correo o inventario, definirlos como módulos separados. Probar cancelaciones, reembolsos, reintentos y duplicados con simuladores locales.
+- [ ] Completar el recorrido con una cuenta de Stripe Test y la CLI usando tarjetas de prueba. Verificar autenticación reforzada, rechazo, cancelación, caducidad, entrega de eventos sin retorno del comprador y devolución en el panel de Stripe.
+- [ ] Conciliar eventos perdidos, reembolsos externos fallidos y disputas. Probar el cierre contable, los permisos de devolución y la trazabilidad por operador.
+- [ ] Definir reservas de inventario, avisos transaccionales, seguimiento del transporte y facturación. Comprobar la liberación de existencias en cancelaciones y caducidades.
 - [ ] Hacer una revisión final de seguridad y un ensayo completo de instalación, actualización y restauración con datos ficticios.
 
 **Cierre.** Una persona ajena al desarrollo puede instalar la versión candidata siguiendo la guía. Cada requisito acordado tiene una prueba o evidencia, y no quedan defectos críticos, pérdidas de datos conocidas ni derechos de uso pendientes.

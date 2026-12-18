@@ -487,3 +487,55 @@ label :is(input, textarea, select) {
     margin-bottom: 30px;
   }
 }
+#sales {
+  background: #ece5ff;
+  border-radius: 16px;
+  padding: 14px 18px;
+}
+#order-card {
+  padding-top: 10px;
+}
+.order-line,
+.order-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 12px 0;
+}
+.order-line {
+  border-radius: 16px;
+  padding: 14px;
+  background: #ece5ff;
+}
+.order-line img {
+  width: 20%;
+  max-height: 70px;
+  object-fit: contain;
+}
+.order-line strong {
+  white-space: nowrap;
+  margin-left: auto;
+}
+.order-actions {
+  flex-wrap: wrap;
+}
+#order-card h3 {
+  margin-top: 22px;
+}
+@media (max-width: 480px) {
+  .tabs {
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .tabs button {
+    font-size: 14px;
+  }
+  #refresh {
+    font-size: 20px;
+  }
+  .order-line {
+    font-size: 14px;
+    gap: 8px;
+    padding: 12px;
+  }
+}

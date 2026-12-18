@@ -1,3 +1,5 @@
+const { check, field, contact } = require("./validation");
+const { createOrders, paymentConfig } = require("./orders");
 const { createServer } = require("node:http");
 const { DatabaseSync } = require("node:sqlite");
 const { createHash, randomBytes, timingSafeEqual } = require("node:crypto");
@@ -15,6 +17,11 @@ const types = {
 };
 const assets = new Set([
   "index.html",
+  "compra.html",
+  "compra.css",
+  "compra.js",
+  "cart.js",
+  "crm-orders.js",
   "store.css",
   "store.js",
   "catalog.js",
@@ -29,32 +36,6 @@ const assets = new Set([
 const sessionLifetime = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString("hex");
 const digest = (value) => createHash("sha256").update(value).digest();
-function check(ok, message = "Revisa los datos del formulario.", status = 400) {
-  if (!ok) throw Object.assign(new Error(message), { status });
-}
-function field(value, max, required = false) {
-  const clean = value ?? "";
-  check(
-    typeof clean === "string" && clean.length <= max && !clean.includes("\0"),
-  );
-  check(!required || clean.trim());
-  return clean.trim();
-}
-function contact(data) {
-  const name = field(data.name, 90, true);
-  const email = field(data.email, 254, true).toLowerCase();
-  const phone = field(data.phone, 30);
-  check(
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),
-    "Revisa el correo electrónico.",
-  );
-  check(
-    !phone ||
-      (/^[+()0-9 .-]+$/.test(phone) && phone.replace(/\D/g, "").length >= 6),
-    "Revisa el teléfono.",
-  );
-  return [name, email, phone];
-}
 function deal(data) {
   const { stage, amount, followUp } = data;
   check(stages.includes(stage));
@@ -89,24 +70,33 @@ async function body(req) {
     "Solicitud no permitida.",
     403,
   );
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of req) {
-    size += chunk.length;
-    check(size <= 16384, "Solicitud demasiado larga.", 413);
-    chunks.push(chunk);
-  }
+  const raw = await rawBody(req, 16384);
   let data;
   try {
-    data = JSON.parse(Buffer.concat(chunks).toString());
+    data = JSON.parse(raw.toString());
   } catch {
     check(false);
   }
   check(data && typeof data === "object" && !Array.isArray(data));
   return data;
 }
+async function rawBody(req, maxSize) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    check(size <= maxSize, "Solicitud demasiado larga.", 413);
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
 
-function createApp({ database, password, secure = false }) {
+function createApp({
+  database,
+  password,
+  secure = false,
+  payments = { mode: secure ? "off" : "demo" },
+}) {
   check(
     typeof password === "string" && password.length >= 16,
     "Usa al menos 16 caracteres en MIGA_PASSWORD.",
@@ -159,6 +149,7 @@ function createApp({ database, password, secure = false }) {
       throw error;
     }
   }
+  const orders = createOrders(db, transaction, payments);
   const cookie = (value, seconds) =>
     `miga_session=${value}; HttpOnly; SameSite=Strict; Path=/api; Max-Age=${seconds}${secure ? "; Secure" : ""}`;
   const server = createServer(async (req, res) => {
@@ -182,9 +173,11 @@ function createApp({ database, password, secure = false }) {
         const file =
           path === "/"
             ? "index.html"
-            : ["/crm", "/crm/"].includes(path)
-              ? "crm.html"
-              : path.slice(1);
+            : path === "/compra"
+              ? "compra.html"
+              : ["/crm", "/crm/"].includes(path)
+                ? "crm.html"
+                : path.slice(1);
         check(
           assets.has(file) && ["GET", "HEAD"].includes(method),
           "Página no encontrada.",
@@ -200,7 +193,38 @@ function createApp({ database, password, secure = false }) {
         /(?:^|; *)miga_session=([a-f0-9]{64})(?:;|$)/,
       )?.[1];
       const ip = req.socket.remoteAddress;
+      if (path === "/api/stripe/webhook" && method === "POST") {
+        await orders.webhook(
+          await rawBody(req, 512 * 1024),
+          req.headers["stripe-signature"],
+        );
+        return json(200, { received: true });
+      }
+      if (path === "/api/payments" && method === "GET")
+        return json(200, { mode: payments.mode });
       const data = method === "GET" ? null : await body(req);
+      if (
+        method === "POST" &&
+        [
+          "/api/checkout",
+          "/api/order",
+          "/api/order/simulate",
+          "/api/order/cancel",
+        ].includes(path)
+      ) {
+        const creating = path === "/api/checkout";
+        if (payments.mode === "stripe" && req.headers.origin) {
+          check(
+            req.headers.origin === payments.origin,
+            "Abre la tienda en " +
+              payments.origin +
+              " para poder volver al pedido desde Stripe.",
+            403,
+          );
+        }
+        limit((creating ? "checkout" : "order") + ip, creating ? 30 : 150);
+        return json(200, await orders.guest(path, data));
+      }
       const now = new Date().toISOString();
       if (path === "/api/login" && method === "POST") {
         limit("login" + ip, 10);
@@ -228,6 +252,11 @@ function createApp({ database, password, secure = false }) {
         check(remaining > 0, "Inicia sesión para continuar.", 401);
         res.setHeader("X-Session-Remaining-Ms", remaining);
       }
+      if (path === "/api/orders" && method === "GET")
+        return json(200, orders.list());
+      const orderPath = path.match(/^\/api\/orders\/([0-9a-f]{16})$/);
+      if (orderPath && method === "POST")
+        return json(200, await orders.manage(orderPath[1], data));
       if (site || (path === "/api/leads" && method === "POST")) {
         if (site) {
           limit("form" + ip, 30);
@@ -398,5 +427,6 @@ if (require.main === module) {
     database: join(dir, "miga.sqlite"),
     password,
     secure: process.env.NODE_ENV === "production",
+    payments: paymentConfig(process.env, host, port),
   }).listen(port, host, () => console.log(`Miga en http://${host}:${port}`));
 }

@@ -8,6 +8,7 @@
     <link rel="icon" href="/miga.svg" />
     <link rel="stylesheet" href="/crm.css" />
     <script defer src="/catalog.js"></script>
+    <script defer src="/crm-orders.js"></script>
     <script defer src="/crm.js"></script>
   </head>
   <body>
@@ -47,6 +48,7 @@
           <button id="list" aria-pressed="true">Solicitudes</button>
           <button id="clients" aria-pressed="false">Clientes</button>
           <button id="tasks" aria-pressed="false">Agenda</button>
+          <button id="orders" aria-pressed="false">Pedidos</button>
           <button
             id="refresh"
             aria-label="Actualizar datos"
@@ -65,12 +67,16 @@
           <select id="stage" aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
           </select>
+          <select id="payment-filter" hidden aria-label="Filtrar por pago">
+            <option value="">Todos los pagos</option>
+          </select>
           <select id="dates" aria-label="Filtrar por seguimiento">
             <option value="">Todas las fechas</option>
             <option value="due">Hasta hoy</option>
             <option value="later">Próximos</option>
           </select>
         </div>
+        <p id="sales" hidden></p>
         <p id="status" role="status"></p>
         <div id="results"></div>
       </div>
@@ -81,6 +87,7 @@
         <button id="close" aria-label="Cerrar">×</button>
       </div>
       <div id="related" hidden></div>
+      <section id="order-card" hidden></section>
       <form id="editor" method="post">
         <div id="original"></div>
         <div class="grid">

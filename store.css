@@ -201,7 +201,7 @@ h1 {
   right: 4vw;
 }
 .arrow svg,
-#quote svg {
+#add svg {
   width: 52%;
   fill: none;
   stroke: currentColor;
@@ -281,15 +281,15 @@ h1 {
 .black:hover {
   background: #38343e;
 }
-#quote {
+#add {
   min-height: 64px;
   gap: 15px;
 }
-#quote b {
+#add b {
   padding-left: 15px;
   border-left: 1px solid #fff6;
 }
-#quote svg {
+#add svg {
   width: 23px;
   stroke-width: 2.2;
 }
@@ -569,7 +569,7 @@ textarea {
   nav {
     gap: 16px;
   }
-  #quote {
+  #add {
     padding: 15px;
     gap: 9px;
     font-size: 15px;
@@ -600,7 +600,7 @@ textarea {
   .logo {
     font-size: 39px;
   }
-  #bag {
+  #basket {
     margin-left: auto;
     font-size: 14px;
     padding: 10px 14px;
@@ -652,8 +652,11 @@ textarea {
     position: static;
     transform: none;
   }
-  #quote {
+  .purchase {
     grid-column: 1/-1;
+    width: min(100%, 480px);
+  }
+  #add {
     width: min(100%, 480px);
     font-size: 16px;
     gap: 14px;
@@ -722,7 +725,7 @@ textarea {
   header {
     gap: 9px;
   }
-  #bag {
+  #basket {
     padding: 8px 10px;
   }
   h1 {
@@ -775,11 +778,11 @@ textarea {
     margin-top: 10px;
     gap: 16px;
   }
-  #quote {
+  #add {
     padding-inline: 10px;
     gap: 10px;
   }
-  #quote b {
+  #add b {
     padding-left: 10px;
   }
   figcaption {
@@ -841,5 +844,76 @@ textarea {
   }
   dialog img {
     height: 260px;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+.purchase {
+  display: grid;
+  gap: 9px;
+  justify-items: center;
+}
+.alternatives {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+}
+.alternatives button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#drawer {
+  width: min(540px, 96vw);
+}
+#drawer .cart-item {
+  display: grid;
+  grid-template-columns: 30% 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid #19171b40;
+}
+#drawer img {
+  height: 96px;
+  align-self: center;
+}
+#drawer .counter {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.counter button:not(.link) {
+  border: 1px solid;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+}
+.counter .link {
+  margin-left: auto;
+}
+#cart-amount {
+  border-top: 1px solid;
+  padding-top: 16px;
+}
+@media (max-width: 600px) {
+  .controls {
+    gap: 14px;
+    bottom: 2.5%;
+  }
+  .alternatives {
+    font-size: 13px;
+  }
+  .purchase {
+    gap: 8px;
+  }
+  #drawer .cart-item {
+    grid-template-columns: 25% 1fr;
+    gap: 8px;
+  }
+  #drawer .counter {
+    gap: 8px;
   }
 }

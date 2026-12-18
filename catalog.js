@@ -60,6 +60,36 @@ const catalog = {
       background: "#e1dfd7",
     },
   ],
+  deliveryFee: 5900,
+  vatRate: 21,
+  maxUnits: 10,
+  cents: (value) =>
+    (value / 100).toLocaleString("de-DE", {
+      minimumFractionDigits: value % 100 ? 2 : 0,
+    }) + " €",
+  paymentLabels: {
+    pending: "Pendiente de pago",
+    paid: "Pagado",
+    cancelled: "Cancelado",
+    expired: "Caducado",
+    refunding: "Reembolso en curso",
+    refunded: "Reembolsado",
+    partial: "Reembolso parcial",
+  },
+  deliveryLabels: {
+    new: "Por preparar",
+    preparing: "En preparación",
+    ready: "Listo para recoger",
+    sent: "En camino",
+    delivered: "Entregado",
+  },
+  nextStep: (status, method) =>
+    ({
+      new: "preparing",
+      preparing: method === "pickup" ? "ready" : "sent",
+      ready: "delivered",
+      sent: "delivered",
+    })[status],
   stages: ["Nueva", "En contacto", "Presupuestada", "Ganada", "Perdida"],
   money: (value) => value.toLocaleString("de-DE") + " €",
 };

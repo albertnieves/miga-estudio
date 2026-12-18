@@ -12,6 +12,7 @@
     <link rel="preload" href="font.ttf" as="font" type="font/ttf" crossorigin />
     <link rel="stylesheet" href="store.css" />
     <script defer src="catalog.js"></script>
+    <script defer src="cart.js"></script>
     <script defer src="store.js"></script>
   </head>
   <body>
@@ -36,7 +37,7 @@
             <a href="#studio">El estudio</a>
             <a href="#contact">Contacto</a>
           </nav>
-          <button id="bag" class="pill">
+          <button id="basket" class="pill">
             <svg
               width="20"
               height="22"
@@ -48,7 +49,7 @@
             >
               <path d="M3 7h14l1 13H2zM6 9V5a4 4 0 0 1 8 0v4" />
             </svg>
-            <span>Mi selección (<span id="count">0</span>)</span>
+            <span>Carrito (<span id="units">0</span>)</span>
           </button>
         </header>
         <h1 aria-live="polite">Nube</h1>
@@ -100,12 +101,20 @@
             Tamaño · <b id="widthLabel"></b>
             <div id="options" role="group" aria-label="Tamaño del sofá"></div>
           </div>
-          <button class="pill black" id="quote">
-            <span>Pedir presupuesto</span><b id="price"></b>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M5 19 19 5M5 5h14v14" />
-            </svg>
-          </button>
+          <div class="purchase">
+            <button class="pill black" id="add">
+              <span>Añadir al carrito</span><b id="price"></b>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 19 19 5M5 5h14v14" />
+              </svg>
+            </button>
+            <div class="alternatives">
+              <button id="quote">Pedir presupuesto</button
+              ><button id="bag">
+                Mi selección (<span id="count">0</span>)
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <section id="collection">
@@ -232,6 +241,15 @@
         </div>
         <div>
           <details open>
+            <summary>¿Cómo pruebo la compra?</summary>
+            <p>
+              Añade una o varias piezas al carrito. Puedes recogerlas en
+              Valencia o elegir envío peninsular. Solo se admiten pedidos
+              ficticios y pagos de prueba. En «Mis pedidos» podrás seguirlos
+              desde este navegador.
+            </p>
+          </details>
+          <details>
             <summary>¿Cómo pido un presupuesto?</summary>
             <p>
               Elige el sofá, el tamaño y el color. Pulsa «Pedir presupuesto» y
@@ -242,9 +260,10 @@
           <details>
             <summary>¿El precio incluye transporte?</summary>
             <p>
-              El precio indicado incluye IVA. Añade tu localidad y cualquier
-              dificultad de acceso al mensaje para que el estudio pueda valorar
-              el transporte y el plazo de entrega.
+              El precio incluye IVA. La recogida en Valencia es gratuita. El
+              envío peninsular se suma al total en el carrito al elegir la
+              entrega. Para un presupuesto a medida, indica tu localidad y las
+              dificultades de acceso.
             </p>
           </details>
           <details>
@@ -258,10 +277,11 @@
           <details id="privacy">
             <summary>¿Para qué se usan mis datos?</summary>
             <p>
-              El equipo de Miga Estudio guarda tu solicitud y tus datos de
-              contacto para preparar la propuesta y hacer seguimiento. Puedes
-              solicitar su corrección o eliminación escribiendo al estudio desde
-              esta sección.
+              Usa datos ficticios. El CRM local guarda las solicitudes y los
+              pedidos para que puedas probar su seguimiento. Si eliges Stripe,
+              le enviamos el correo, la referencia y el detalle de la compra. El
+              navegador guarda el carrito y los accesos a tus pedidos. Puedes
+              olvidarlos desde «Mis pedidos».
             </p>
           </details>
         </div>
@@ -274,6 +294,7 @@
           >developed by albert nieves</small
         ></span
       >
+      <a href="/compra#historial">Mis pedidos ↗</a>
       <a href="crm">Acceso al CRM ↗</a>
       <a href="#inicio">Volver arriba ↑</a>
     </footer>
@@ -283,6 +304,26 @@
         ><button class="round" aria-label="Cerrar" id="close">×</button>
       </div>
       <div id="body"></div>
+    </dialog>
+    <dialog id="drawer" aria-labelledby="cart-title">
+      <div class="row">
+        <strong>MIGA / TIENDA</strong
+        ><button class="round" id="close-cart" aria-label="Cerrar carrito">
+          ×
+        </button>
+      </div>
+      <h2 id="cart-title">Tu carrito</h2>
+      <div id="cart-items"></div>
+      <p role="alert"></p>
+      <div id="cart-amount" class="row">Subtotal con IVA <strong></strong></div>
+      <small
+        >Elige recogida o envío al tramitar el pedido. Compra de prueba.</small
+      >
+      <a class="pill black" href="/compra" id="continue">Tramitar pedido ↗</a>
+      <div class="row">
+        <button id="back-shop" class="link">Seguir viendo sofás</button
+        ><a href="/compra#historial" class="link">Mis pedidos ↗</a>
+      </div>
     </dialog>
     <template id="request-form">
       <form method="post">
