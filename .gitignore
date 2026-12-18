@@ -1,0 +1,6 @@
+.env*
+.miga/
+*.sqlite*
+node_modules/
+test-results/
+playwright-report/

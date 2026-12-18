@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>CRM — Miga Estudio</title>
+    <link rel="icon" href="/miga.svg" />
+    <link rel="stylesheet" href="/crm.css" />
+    <script defer src="/catalog.js"></script>
+    <script defer src="/crm.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="/">miga<sup>®</sup></a
+      ><span>Estudio / CRM</span>
+      <a class="shop" href="/">Ver tienda ↗</a>
+      <button hidden id="logout">Salir</button>
+    </header>
+    <main>
+      <form id="login" method="post" hidden>
+        <img src="/miga.svg" alt="" width="90" />
+        <h1>Hola, equipo.</h1>
+        <p>Acceso privado al CRM de Miga Estudio.</p>
+        <label
+          >Clave de acceso<input
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        /></label>
+        <p role="alert"></p>
+        <button class="primary">Entrar →</button>
+      </form>
+      <div id="workspace" hidden>
+        <div class="title">
+          <h1>Actividad comercial</h1>
+          <button id="new" class="primary">＋ Nueva solicitud</button>
+        </div>
+        <div class="metrics">
+          <div>Solicitudes abiertas<strong id="open"></strong></div>
+          <div>Seguimientos pendientes<strong id="due"></strong></div>
+          <div>Importe en negociación<strong id="pending"></strong></div>
+          <div>Ventas ganadas<strong id="won"></strong></div>
+        </div>
+        <div class="tabs">
+          <button id="list" aria-pressed="true">Solicitudes</button>
+          <button id="clients" aria-pressed="false">Clientes</button>
+          <button id="tasks" aria-pressed="false">Agenda</button>
+          <button
+            id="refresh"
+            aria-label="Actualizar datos"
+            title="Actualizar datos"
+          >
+            ↻
+          </button>
+        </div>
+        <div class="filters">
+          <input
+            id="search"
+            type="search"
+            placeholder="Buscar cliente, modelo o responsable…"
+            aria-label="Buscar"
+          />
+          <select id="stage" aria-label="Filtrar por estado">
+            <option value="">Todos los estados</option>
+          </select>
+          <select id="dates" aria-label="Filtrar por seguimiento">
+            <option value="">Todas las fechas</option>
+            <option value="due">Hasta hoy</option>
+            <option value="later">Próximos</option>
+          </select>
+        </div>
+        <p id="status" role="status"></p>
+        <div id="results"></div>
+      </div>
+    </main>
+    <dialog aria-labelledby="heading">
+      <div class="title">
+        <h2 id="heading"></h2>
+        <button id="close" aria-label="Cerrar">×</button>
+      </div>
+      <div id="related" hidden></div>
+      <form id="editor" method="post">
+        <div id="original"></div>
+        <div class="grid">
+          <label>Nombre<input name="name" maxlength="90" required /></label>
+          <label
+            >Teléfono<input name="phone" type="tel" maxlength="30"
+          /></label>
+          <label class="wide"
+            >Correo electrónico<input
+              name="email"
+              type="email"
+              maxlength="254"
+              required
+          /></label>
+          <label class="creation"
+            >Pieza<select name="piece">
+              <option value="">Consulta general</option>
+            </select></label
+          >
+          <label class="creation"
+            >Tapicería<select name="fabric"></select
+          ></label>
+          <label class="creation wide"
+            >Consulta inicial<textarea
+              name="message"
+              rows="2"
+              maxlength="1500"
+            ></textarea>
+          </label>
+          <label>Estado<select name="stage"></select></label>
+          <label
+            >Presupuesto (€)<input
+              name="amount"
+              type="number"
+              step="0.01"
+              min="0"
+              max="999999.99"
+          /></label>
+          <label>Responsable<input name="owner" maxlength="60" /></label>
+          <label
+            >Próximo seguimiento<input
+              name="followUp"
+              type="date"
+              max="9999-12-31"
+          /></label>
+          <label class="wide" id="note"
+            >Añadir nota interna<textarea
+              name="note"
+              rows="3"
+              maxlength="1500"
+            ></textarea>
+          </label>
+        </div>
+        <p role="alert"></p>
+        <div class="title">
+          <button class="primary" id="save">Guardar</button
+          ><button type="button" id="delete">Eliminar ficha</button>
+        </div>
+        <button id="proposal" type="button" hidden>
+          Imprimir presupuesto guardado ↓
+        </button>
+        <div id="events"></div>
+      </form>
+      <article id="paper">
+        <div class="title">
+          <span class="brand">miga<sup>®</sup></span
+          ><b>Estudio · Valencia</b>
+        </div>
+        <h1>Presupuesto</h1>
+        <p id="reference"></p>
+        <h2 id="customer"></h2>
+        <p id="address"></p>
+        <img alt="" id="photo" />
+        <h2 id="design"></h2>
+        <p id="dimensions"></p>
+        <div class="title">
+          <strong>Importe con IVA</strong>
+          <h2 id="total"></h2>
+        </div>
+        <p>
+          Transporte, disponibilidad y plazo de entrega pendientes de
+          confirmación por el estudio. Las imágenes y medidas son orientativas.
+        </p>
+      </article>
+    </dialog>
+  </body>
+</html>
