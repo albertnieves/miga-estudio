@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Tu pedido — Miga Estudio</title>
+    <link rel="icon" href="/miga.svg" />
+    <link rel="stylesheet" href="/compra.css" />
+    <script defer src="/catalog.js"></script>
+    <script defer src="/cart.js"></script>
+    <script defer src="/compra.js"></script>
+  </head>
+  <body>
+    <header>
+      <a href="/" class="logo">miga<sup>®</sup></a
+      ><a href="/">← Tienda</a><a href="#historial">Mis pedidos</a>
+    </header>
+    <main>
+      <div class="heading">
+        <h1>Tu pedido.</h1>
+        <img src="/miga.svg" alt="" width="90" />
+      </div>
+      <p id="error" role="alert"></p>
+      <div id="layout" hidden>
+        <aside>
+          <h2>Resumen</h2>
+          <div id="lines"></div>
+          <div class="row">
+            <span>Subtotal</span><strong id="subtotal"></strong>
+          </div>
+          <div class="row">
+            <span id="method"></span><strong id="shipping"></strong>
+          </div>
+          <div class="row total">
+            <span>Total</span><strong id="total"></strong>
+          </div>
+          <small id="tax"></small>
+          <p id="refunded" hidden></p>
+        </aside>
+        <form method="post" autocomplete="off" hidden>
+          <p class="badge" id="mode"></p>
+          <h2>1. Tus datos</h2>
+          <p>
+            Usa datos ficticios. Esta compra de prueba no genera cobros ni
+            envíos reales.
+          </p>
+          <div class="grid">
+            <label class="wide"
+              >Nombre y apellidos<input name="name" maxlength="90" required
+            /></label>
+            <label
+              >Correo electrónico<input
+                name="email"
+                type="email"
+                maxlength="254"
+                required
+            /></label>
+            <label
+              >Teléfono<input name="phone" type="tel" maxlength="30" required
+            /></label>
+          </div>
+          <fieldset>
+            <legend>2. Entrega</legend>
+            <label class="choice"
+              ><input type="radio" name="method" value="pickup" checked />
+              Recogida en Valencia <strong>Gratis</strong></label
+            >
+            <label class="choice"
+              ><input type="radio" name="method" value="shipping" /> Envío
+              peninsular <strong id="fee"></strong
+            ></label>
+          </fieldset>
+          <div id="address" class="grid" hidden>
+            <label class="wide"
+              >Dirección y piso<input name="street" maxlength="160" required
+            /></label>
+            <label
+              >Localidad<input name="city" maxlength="90" required
+            /></label>
+            <label
+              >Código postal<input
+                name="zip"
+                inputmode="numeric"
+                pattern="[0-9]{5}"
+                maxlength="5"
+                required
+            /></label>
+          </div>
+          <label class="consent"
+            ><input name="consent" type="checkbox" required />Acepto el registro
+            del pedido de prueba y de estos datos en el CRM local.</label
+          >
+          <p role="alert" id="form-error"></p>
+          <button class="primary" id="pay"></button>
+          <small id="gateway"></small>
+        </form>
+        <section id="receipt" hidden>
+          <span class="badge" id="provider"></span>
+          <h2 id="payment"></h2>
+          <p id="reference"></p>
+          <p id="delivery"></p>
+          <p id="notice" role="status"></p>
+          <div id="actions"></div>
+          <a href="/">Volver a la colección ↗</a>
+        </section>
+      </div>
+      <section id="history" hidden></section>
+    </main>
+  </body>
+</html>

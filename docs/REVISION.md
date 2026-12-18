@@ -4,6 +4,10 @@
 
 Se revisó el código de la rama del CRM a partir de `e116a9b`. El alcance incluye catálogo, tienda, panel, estilos de pantalla e impresión, API, persistencia, configuración y pruebas. Las comprobaciones usan datos ficticios. Esta revisión interna no certifica seguridad, accesibilidad ni cumplimiento legal para producción.
 
+## Ampliación de compra sobre `388be3e`
+
+La [guía de pagos](PAGOS.md) recoge los límites y la verificación externa pendiente. Se revisaron las entradas públicas, la consulta privada del CRM, el cálculo de las líneas y las transiciones de pago y entrega. Las pruebas reproducen importes alterados, firmas inválidas, eventos repetidos, rechazos, reembolsos, revisiones obsoletas y pérdidas de conexión. El servidor compara el origen del navegador con el retorno configurado en Stripe para que el comprador conserve el acceso al volver.
+
 ## Hallazgos corregidos
 
 | Problema observado | Cambio | Cómo comprobarlo |

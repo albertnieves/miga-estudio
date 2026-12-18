@@ -17,9 +17,10 @@ function lockAt(deadline) {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && expiresAt && Date.now() >= expiresAt) loginScreen();
 });
-const tabs = ["list", "clients", "tasks"];
+const tabs = ["list", "clients", "tasks", "orders"];
 let view = "list",
   leads = [],
+  purchases = [],
   current,
   requestKey;
 const date = (value) =>
@@ -65,10 +66,13 @@ function loginScreen() {
   $("#login [role=alert]").textContent = "";
   $("#photo").removeAttribute("src");
   leads = [];
+  purchases = [];
   current = null;
   modal.close();
   editor.reset();
   for (const id of [
+    "order-card",
+    "sales",
     "heading",
     "reference",
     "customer",
@@ -117,7 +121,9 @@ async function api(url, method = "GET", data) {
 }
 async function load() {
   const rows = await api("leads");
+  const orders = await api("orders");
   leads = rows;
+  purchases = orders;
   $("#login").hidden = true;
   $("#workspace").hidden = $("#logout").hidden = false;
   $("#status").textContent = "";
@@ -164,6 +170,8 @@ for (const tab of tabs)
       $("#" + id).setAttribute("aria-pressed", id === view);
     $("#stage").hidden = view !== "list";
     $("#dates").hidden = view !== "tasks";
+    $("#payment-filter").hidden = view !== "orders";
+    $("#payment-filter").value = "";
     $("#search").value = $("#stage").value = $("#dates").value = "";
     render();
   };
@@ -174,7 +182,10 @@ for (const s of stages) {
 for (const p of pieces)
   fields.piece.add(new Option(p.name + " · " + p.size, p.id));
 fabrics.forEach((f, i) => fields.fabric.add(new Option(f.name, i)));
-for (const id of ["stage", "search", "dates"]) $("#" + id).oninput = render;
+for (const [value, name] of Object.entries(catalog.paymentLabels))
+  $("#payment-filter").add(new Option(name, value));
+for (const id of ["stage", "search", "dates", "payment-filter"])
+  $("#" + id).oninput = render;
 function card(l, group, day = today()) {
   const row = element("button", null, "item");
   const info = element("div");
@@ -185,11 +196,14 @@ function card(l, group, day = today()) {
       element("span", l.phone || "Sin teléfono"),
       element(
         "span",
-        group.length === 1 ? "1 solicitud" : group.length + " solicitudes",
+        group.length === 1 ? "1 ficha" : group.length + " fichas",
       ),
       element(
         "span",
-        "Ganadas · " + total(group.filter((item) => item.stage === "Ganada")),
+        "Ganadas · " +
+          total(group.filter((item) => item.stage === "Ganada")) +
+          " · Tienda · " +
+          orderPanel.net(group.filter((item) => item.buyer)),
       ),
     );
     row.onclick = () => client(group);
@@ -239,10 +253,20 @@ function render() {
   const results = $("#results");
   results.replaceChildren();
   results.className = view;
+  $("#sales").hidden = view !== "orders";
+  if (view === "orders") {
+    return orderPanel.render(purchases, search, results);
+  }
   if (view === "clients") {
-    const groups = Map.groupBy(leads, (l) => l.email);
+    const people = purchases.map((order) => ({ ...order, ...order.buyer }));
+    const groups = Map.groupBy([...leads, ...people], (l) => l.email);
     for (const group of groups.values())
-      if (group.some(matches)) results.append(card(group[0], group));
+      if (
+        group.some((item) =>
+          item.buyer ? orderPanel.matches(item, search) : matches(item),
+        )
+      )
+        results.append(card(group[0], group));
   } else {
     let rows = leads.filter(
       (l) =>
@@ -267,10 +291,15 @@ function render() {
     logo.alt = "";
     empty.append(
       logo,
-      element("h2", leads.length ? "Sin resultados" : "Todo al día"),
+      element(
+        "h2",
+        leads.length || (view === "clients" && purchases.length)
+          ? "Sin resultados"
+          : "Todo al día",
+      ),
       element(
         "p",
-        !leads.length
+        !leads.length && !(view === "clients" && purchases.length)
           ? "Aquí aparecerán las solicitudes de la tienda y las que registres en el estudio."
           : view === "tasks"
             ? "No hay seguimientos para esta selección."
@@ -286,11 +315,13 @@ function show(title) {
   modal.scrollTop = 0;
 }
 function client(group) {
+  $("#order-card").hidden = true;
   const panel = $("#related");
   editor.hidden = true;
   panel.hidden = false;
   panel.replaceChildren(element("p", group[0].email));
-  for (const item of group) panel.append(card(item));
+  for (const item of group)
+    panel.append(item.buyer ? orderPanel.card(item) : card(item));
   show(group[0].name);
 }
 function controls() {
@@ -304,6 +335,7 @@ function controls() {
 fields.piece.onchange = controls;
 fields.stage.onchange = controls;
 function edit(l) {
+  $("#order-card").hidden = true;
   current = l;
   $("#proposal").hidden = !(l?.piece && l.amount > 0);
   requestKey = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) =>

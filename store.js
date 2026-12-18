@@ -345,3 +345,67 @@ window.onscroll = () => {
   root.style.setProperty("--shift", y * 0.22 + "px");
   root.style.setProperty("--lift", -y * 0.12 + "px");
 };
+
+const drawer = $("#drawer");
+function showCart() {
+  const items = cart.lines(cart.load().items);
+  $("#units").textContent = cart.count(items);
+  $("#cart-items").replaceChildren();
+  $("#drawer [role=alert]").textContent = "";
+  $("#continue").hidden = $("#cart-amount").hidden = !items.length;
+  if (!items.length)
+    $("#cart-items").textContent = "Aún no has añadido ninguna pieza.";
+  for (const item of items) {
+    const line = document.createElement("div");
+    line.className = "cart-item";
+    const info = document.createElement("div");
+    const title = document.createElement("strong");
+    title.textContent = item.name;
+    const price = document.createElement("small");
+    price.textContent = catalog.cents(item.quantity * item.unit);
+    const counter = document.createElement("div");
+    counter.className = "counter";
+    const control = (text, delta, label) => {
+      const b = button(text, () => changeCart(item.piece, item.fabric, delta));
+      b.setAttribute("aria-label", label + " " + item.name);
+      return b;
+    };
+    const remove = control("Quitar", -item.quantity, "Quitar");
+    remove.className = "link";
+    const less = control("−", -1, "Reducir cantidad de");
+    less.disabled = item.quantity === 1;
+    counter.append(
+      less,
+      String(item.quantity),
+      control("+", 1, "Aumentar cantidad de"),
+      remove,
+    );
+    info.append(title, price, counter);
+    line.append(cart.image(item), info);
+    $("#cart-items").append(line);
+  }
+  $("#cart-amount strong").textContent = catalog.cents(cart.subtotal(items));
+}
+function changeCart(piece, fabric, delta) {
+  try {
+    cart.update(piece, fabric, delta);
+    showCart();
+  } catch (error) {
+    $("#drawer [role=alert]").textContent = error.message;
+  }
+}
+$("#add").onclick = () => {
+  changeCart(n, c, 1);
+  drawer.showModal();
+};
+$("#basket").onclick = () => {
+  showCart();
+  drawer.showModal();
+};
+$("#close-cart").onclick = $("#back-shop").onclick = () => drawer.close();
+window.addEventListener("storage", showCart);
+window.addEventListener("pageshow", () => {
+  drawer.close();
+  showCart();
+});
+showCart();
