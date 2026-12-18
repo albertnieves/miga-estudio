@@ -91,6 +91,7 @@ function plan() {
     w = piece(n).width,
     max = Math.max(w, wall, 205);
   $("#lengthText").textContent = wall + " cm";
+  $("#cm").setAttribute("aria-valuetext", wall + " centímetros");
   $("#wall").style.width = (100 * wall) / max + "%";
   $("#top").style.width = (100 * w) / max + "%";
   $("#top").style.aspectRatio = w + "/98";
@@ -192,7 +193,13 @@ document.addEventListener("click", (e) => {
   if (!e.target.closest("#menu")) menu(false);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") menu(false);
+  if (e.key === "Escape" && $("#nav").classList.contains("open")) {
+    menu(false);
+    $("#menu").focus();
+  }
+});
+document.addEventListener("focusin", (e) => {
+  if (!e.target.closest("#menu, #nav")) menu(false);
 });
 
 function save(value) {
@@ -303,7 +310,7 @@ function request(selection) {
       }
       if (!form.isConnected) return;
       panel.innerHTML =
-        '<h2 id="modal-title" role="status">¡Solicitud recibida!</h2><p>El estudio ya tiene tus datos y puede responderte por correo.</p>';
+        '<h2 id="modal-title" role="status">¡Solicitud recibida!</h2><p>La solicitud se ha guardado en el CRM local. Esta demo no envía correos.</p>';
       const close = button("Volver a la tienda", () => box.close());
       close.className = "pill black";
       panel.append(close);

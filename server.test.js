@@ -14,11 +14,13 @@ const sample = {
   fabric: 0,
   message: "Consulta",
 };
-async function setup(t) {
-  const app = createApp({ database: ":memory:", password, secure: true });
+async function setup(t, database = ":memory:") {
+  const app = createApp({ database, password, secure: true });
   app.listen(0, "127.0.0.1");
   await once(app, "listening");
-  t.after(() => new Promise((resolve) => app.close(resolve)));
+  const close = () =>
+    app.listening && new Promise((resolve) => app.close(resolve));
+  t.after(close);
   const base = "http://127.0.0.1:" + app.address().port;
   let cookie = "";
   const call = (path, method = "GET", data) =>
@@ -34,9 +36,10 @@ async function setup(t) {
     for (const attr of ["HttpOnly", "SameSite=Strict", "Secure"])
       assert.ok(header.includes(attr));
     cookie = header.split(";")[0];
+    return cookie;
   }
   const list = async () => (await call("/api/leads")).json();
-  return { base, call, login, list };
+  return { base, call, login, list, close };
 }
 test("Acceso privado, caducidad al salir y ficheros internos fuera de la web", async (t) => {
   const { base, call, login, list } = await setup(t);
@@ -154,4 +157,52 @@ test("Límite de intentos de inicio de sesión", async (t) => {
   for (let i = 0; i < 10; i++)
     assert.equal((await call("/api/login", "POST", {})).status, 401);
   assert.equal((await call("/api/login", "POST", {})).status, 429);
+});
+
+test("Un reintento solo confirma la misma solicitud", async (t) => {
+  const { call, list, login } = await setup(t);
+  const post = (values) =>
+    call("/api/requests", "POST", { ...sample, ...values });
+  assert.equal((await post({})).status, 201);
+  assert.equal((await post({ message: "Otro mensaje" })).status, 409);
+  assert.equal((await post({})).status, 200);
+  assert.equal((await post({ email: "otro@example.test" })).status, 409);
+  await login();
+  const rows = await list();
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].message, sample.message);
+  const manual = {
+    ...sample,
+    key: randomUUID(),
+    stage: "Nueva",
+    amount: null,
+    followUp: "",
+  };
+  assert.equal((await call("/api/leads", "POST", manual)).status, 201);
+  assert.equal(
+    (await call("/api/leads", "POST", { ...manual, amount: 1900 })).status,
+    409,
+  );
+  assert.equal((await list()).length, 2);
+});
+
+test("Al reiniciar se conservan las fichas y caducan las sesiones", async (t) => {
+  const { mkdtempSync, rmSync } = require("node:fs");
+  const { tmpdir } = require("node:os");
+  const { join } = require("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "miga-test-"));
+  const file = join(dir, "test.sqlite");
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const first = await setup(t, file);
+  const cookie = await first.login();
+  await first.call("/api/requests", "POST", sample);
+  await first.close();
+  const second = await setup(t, file);
+  const response = await fetch(second.base + "/api/leads", {
+    headers: { cookie },
+  });
+  assert.equal(response.status, 401);
+  await second.login();
+  const [saved] = await second.list();
+  assert.equal(saved.message, sample.message);
 });

@@ -1,6 +1,12 @@
 # MIGA Estudio
 
+**Proyecto de portfolio · Node.js 24 · SQLite · JavaScript · Playwright**
+
+[Probar en local](#probar-en-local) · [Revisión técnica](docs/REVISION.md) · [Roadmap](ROADMAP.md)
+
 Tienda y CRM de un estudio ficticio de sofás en Valencia. La web permite comparar Nube, Lino y Duna, medir el espacio disponible y enviar una solicitud al equipo. El CRM reúne las consultas, los presupuestos y las fechas de seguimiento.
+
+El proyecto se comparte exclusivamente en GitHub. La demo funciona en local con datos ficticios. No hay un servicio en producción ni una oferta comercial activa.
 
 ![Configurador de Nube en mandarina](docs/nube.jpg)
 
@@ -45,6 +51,20 @@ En una pared de 260 cm, Nube de dos plazas deja 36 cm a cada lado. Al cambiar al
 
 ![Vista en planta de Nube de 188 cm en una pared de 260 cm](docs/medidas.jpg)
 
+## Arquitectura
+
+```mermaid
+flowchart LR
+  A[Configurador] -->|POST /api/requests| B[API Node.js]
+  C[CRM con sesión] <-->|/api/leads| B
+  B <-->|Fichas e historial| D[(SQLite)]
+  E[Catálogo compartido] --> A
+  E --> B
+  E --> C
+```
+
+El servidor calcula el precio orientativo a partir del modelo. Cada formulario incorpora una clave para poder repetir un envío si se pierde la respuesta. El CRM usa una revisión por ficha para detectar cambios simultáneos y registra la actualización y su nota en una misma transacción.
+
 ## Configuración
 
 `npm start` admite variables de entorno y un archivo local `.env`. No subas secretos, datos de clientes ni copias de seguridad al repositorio.
@@ -66,8 +86,25 @@ Antes de usar datos reales, configura HTTPS, copias de seguridad y una política
 - `catalog.js` contiene modelos, tejidos, precios y estados compartidos. Conserva los identificadores de pieza y el orden de los tejidos para mantener las referencias históricas.
 - `index.html`, `store.js` y `store.css` implementan la tienda. `crm.html`, `crm.js` y `crm.css` implementan el panel.
 - `server.js` sirve únicamente los recursos públicos permitidos y controla la API. Las operaciones de escritura requieren JSON y la cabecera `X-Miga: 1`.
-- `npm test` ejecuta las pruebas HTTP con bases de datos en memoria. Comprueban acceso, validación, reintentos, actualización concurrente e historial.
 - WebP y DM Sans se sirven desde el propio proyecto. [Licencia de la fuente](OFL.txt).
+
+### Verificación
+
+Las pruebas del servidor funcionan con Node.js. Las pruebas de navegador requieren las dependencias de desarrollo y Chromium. Ambas baterías crean servidores temporales y usan bases de prueba independientes de `.miga`.
+
+```sh
+npm test
+npm ci
+npx playwright install chromium
+npm run test:e2e
+```
+
+Si tienes Chromium instalado, puedes omitir la descarga y ejecutar `CHROMIUM_PATH=/usr/bin/chromium npm run test:e2e` en Linux.
+
+| Pruebas | Qué cubren |
+| --- | --- |
+| [Servidor](server.test.js) | Acceso privado, validación, intentos de acceso, conflictos, reintentos, persistencia y caducidad al reiniciar. |
+| [Navegador](e2e/miga.spec.js) | Configuración, solicitud, seguimiento, impresión, venta, cierre entre pestañas, caducidad, fallo de red, teclado y ocho tamaños de pantalla. |
 
 ---
 

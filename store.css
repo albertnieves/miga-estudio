@@ -523,6 +523,10 @@ dialog form {
   margin-top: 18px;
   border-top: 1px solid;
 }
+dialog .demo {
+  font-size: 14px;
+  font-weight: 700;
+}
 dialog label {
   display: block;
   font-size: 14px;
@@ -603,6 +607,7 @@ textarea {
     gap: 8px;
   }
   #menu {
+    order: 1;
     display: grid;
     place-content: center;
     gap: 6px;
@@ -816,7 +821,7 @@ textarea {
   }
 }
 @media print {
-  body > *:not(dialog),
+  body:has(dialog[open]) > *:not(dialog),
   dialog button,
   dialog form,
   dialog a {

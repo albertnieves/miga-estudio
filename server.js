@@ -26,6 +26,7 @@ const assets = new Set([
   "casa.webp",
   ...pieces.map((p) => p.id + ".webp"),
 ]);
+const sessionLifetime = 8 * 60 * 60 * 1000;
 const token = () => randomBytes(32).toString("hex");
 const digest = (value) => createHash("sha256").update(value).digest();
 function check(ok, message = "Revisa los datos del formulario.", status = 400) {
@@ -212,8 +213,8 @@ function createApp({ database, password, secure = false }) {
         limits.delete("login" + ip);
         sessions.delete(id);
         const session = token();
-        sessions.set(session, Date.now() + 28800000);
-        res.setHeader("Set-Cookie", cookie(session, 28800));
+        sessions.set(session, Date.now() + sessionLifetime);
+        res.setHeader("Set-Cookie", cookie(session, sessionLifetime / 1000));
         return json(200, { ok: true });
       }
       if (path === "/api/logout" && method === "POST") {
@@ -222,12 +223,11 @@ function createApp({ database, password, secure = false }) {
         return json(200, { ok: true });
       }
       const site = path === "/api/requests" && method === "POST";
-      if (!site)
-        check(
-          sessions.get(id) > Date.now(),
-          "Inicia sesión para continuar.",
-          401,
-        );
+      if (!site) {
+        const remaining = sessions.get(id) - Date.now();
+        check(remaining > 0, "Inicia sesión para continuar.", 401);
+        res.setHeader("X-Session-Remaining-Ms", remaining);
+      }
       if (site || (path === "/api/leads" && method === "POST")) {
         if (site) {
           limit("form" + ip, 30);
@@ -247,21 +247,52 @@ function createApp({ database, password, secure = false }) {
         );
         const values = site ? [stages[0], null, "", ""] : deal(data);
         const message = field(data.message, 1500, site && !product);
-        db.prepare(
-          `INSERT INTO leads (requestKey,created,source,name,email,phone,piece,fabric,estimate,message,consentAt,stage,amount,followUp,owner)
-          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(requestKey) DO NOTHING`,
-        ).run(
-          data.key,
-          now,
-          site ? "Web" : "Estudio",
-          ...contact(data),
+        const [name, email, phone] = contact(data);
+        const [stage, amount, followUp, owner] = values;
+        const request = {
+          source: site ? "Web" : "Estudio",
+          name,
+          email,
+          phone,
           piece,
           fabric,
-          product ? product.price * 100 : null,
           message,
-          site ? now : null,
-          ...values,
-        );
+        };
+        if (!site) Object.assign(request, { stage, amount, followUp, owner });
+        const result = db
+          .prepare(
+            `INSERT INTO leads (requestKey,created,source,name,email,phone,piece,fabric,estimate,message,consentAt,stage,amount,followUp,owner)
+          VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(requestKey) DO NOTHING`,
+          )
+          .run(
+            data.key,
+            now,
+            request.source,
+            name,
+            email,
+            phone,
+            piece,
+            fabric,
+            product ? product.price * 100 : null,
+            message,
+            site ? now : null,
+            ...values,
+          );
+        if (!result.changes) {
+          // Un reintento nunca debe sobrescribir la ficha ni confirmar cambios descartados.
+          const previous = db
+            .prepare("SELECT * FROM leads WHERE requestKey=?")
+            .get(data.key);
+          check(
+            previous &&
+              Object.entries(request).every(
+                ([key, value]) => previous[key] === value,
+              ),
+            "Esta solicitud ya se registró con otros datos. Revisa la ficha o abre un formulario nuevo.",
+            409,
+          );
+          return json(200, { ok: true });
+        }
         return json(201, { ok: true });
       }
       if (path === "/api/leads" && method === "GET") {

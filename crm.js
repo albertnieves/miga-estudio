@@ -4,6 +4,19 @@ const { stages, pieces, fabrics, money } = catalog;
 const editor = $("#editor"),
   fields = editor.elements,
   modal = $("dialog");
+const sessionChannel = new BroadcastChannel("miga-session");
+sessionChannel.onmessage = () => loginScreen();
+let expiresAt = 0,
+  lockTimer,
+  sessionVersion = 0;
+function lockAt(deadline) {
+  expiresAt = deadline;
+  clearTimeout(lockTimer);
+  lockTimer = setTimeout(loginScreen, Math.max(0, deadline - Date.now()));
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && expiresAt && Date.now() >= expiresAt) loginScreen();
+});
 const tabs = ["list", "clients", "tasks"];
 let view = "list",
   leads = [],
@@ -44,11 +57,25 @@ function element(tag, text, style) {
   return node;
 }
 function loginScreen() {
+  sessionVersion++;
+  clearTimeout(lockTimer);
+  expiresAt = 0;
+  $("#search").value = "";
+  $("#login").reset();
+  $("#login [role=alert]").textContent = "";
+  $("#photo").removeAttribute("src");
   leads = [];
   current = null;
   modal.close();
   editor.reset();
   for (const id of [
+    "heading",
+    "reference",
+    "customer",
+    "address",
+    "design",
+    "dimensions",
+    "total",
     "results",
     "related",
     "events",
@@ -65,14 +92,27 @@ function loginScreen() {
   $("#login input").focus();
 }
 async function api(url, method = "GET", data) {
+  const version = sessionVersion;
+  const started = Date.now();
   const response = await fetch("/api/" + url, {
     method,
     headers: { "X-Miga": "1", "Content-Type": "application/json" },
     body: data ? JSON.stringify(data) : undefined,
   });
   const result = await response.json();
+  // Una respuesta anterior al cierre no debe volver a mostrar las fichas.
+  if (version !== sessionVersion) throw new Error("Sesión cerrada.");
   if (response.status === 401 && url !== "login") loginScreen();
-  if (!response.ok) throw new Error(result.error);
+  const remaining = Number(response.headers.get("X-Session-Remaining-Ms"));
+  if (remaining > 0) {
+    if (started + remaining <= Date.now()) {
+      loginScreen();
+      throw new Error("Sesión caducada.");
+    }
+    lockAt(started + remaining);
+  }
+  if (!response.ok)
+    throw Object.assign(new Error(result.error), { status: response.status });
   return result;
 }
 async function load() {
@@ -87,7 +127,8 @@ function refresh() {
   load().catch((error) => {
     if ($("#workspace").hidden) {
       loginScreen();
-      $("#login [role=alert]").textContent = error.message;
+      $("#login [role=alert]").textContent =
+        error.status === 401 ? "" : error.message;
     } else $("#status").textContent = "No se pudo actualizar. " + error.message;
   });
 }
@@ -106,7 +147,8 @@ $("#login").onsubmit = async (e) => {
 $("#logout").onclick = async () => {
   try {
     await api("logout", "POST", {});
-    location.replace("/crm");
+    sessionChannel.postMessage("logout");
+    loginScreen();
   } catch {
     $("#status").textContent =
       "No se pudo cerrar la sesión. Inténtalo de nuevo.";
@@ -133,7 +175,7 @@ for (const p of pieces)
   fields.piece.add(new Option(p.name + " · " + p.size, p.id));
 fabrics.forEach((f, i) => fields.fabric.add(new Option(f.name, i)));
 for (const id of ["stage", "search", "dates"]) $("#" + id).oninput = render;
-function card(l, group) {
+function card(l, group, day = today()) {
   const row = element("button", null, "item");
   const info = element("div");
   info.append(element("strong", l.name), element("small", l.email));
@@ -167,7 +209,7 @@ function card(l, group) {
     const follow = element(
       "span",
       l.followUp ? date(l.followUp + "T12:00") : "Sin seguimiento",
-      l.followUp && l.followUp <= today() ? "late" : "",
+      l.followUp && l.followUp <= day ? "late" : "",
     );
     row.append(
       detail,
@@ -216,7 +258,7 @@ function render() {
         )
         .sort((a, b) => a.followUp.localeCompare(b.followUp));
     }
-    for (const row of rows) results.append(card(row));
+    for (const row of rows) results.append(card(row, null, day));
   }
   if (!results.childElementCount) {
     const empty = element("div", null, "empty");
@@ -257,6 +299,7 @@ function controls() {
   fields.amount.required = ["Presupuestada", "Ganada"].includes(
     fields.stage.value,
   );
+  fields.amount.min = fields.amount.required ? "0.01" : "0";
 }
 fields.piece.onchange = controls;
 fields.stage.onchange = controls;
@@ -349,13 +392,16 @@ async function persist(remove = false) {
       remove ? "DELETE" : l ? "PATCH" : "POST",
       data,
     );
-    if (current === l) modal.close();
+    if (requestKey === data.key) modal.close();
     await load();
     $("#status").textContent = remove
       ? "Ficha eliminada."
       : "Solicitud guardada.";
   } catch (error) {
-    const alert = modal.open ? $("#editor [role=alert]") : $("#status");
+    const alert =
+      modal.open && requestKey === data.key
+        ? $("#editor [role=alert]")
+        : $("#status");
     alert.textContent = error.message;
   } finally {
     $("#save").disabled = $("#delete").disabled = false;
@@ -391,6 +437,9 @@ $("#proposal").onclick = () => {
     "Bouclé · " + product(l).width + " × 98 × 74 cm";
   $("#total").textContent = euros(l.amount);
   modal.classList.add("printing");
-  window.print();
-  modal.classList.remove("printing");
+  try {
+    window.print();
+  } finally {
+    modal.classList.remove("printing");
+  }
 };

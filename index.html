@@ -21,6 +21,14 @@
           <a class="logo" href="#inicio" aria-label="Miga, inicio"
             >miga<sup>®</sup></a
           >
+          <button
+            id="menu"
+            aria-label="Menú"
+            aria-expanded="false"
+            aria-controls="nav"
+          >
+            <span></span><span></span>
+          </button>
           <nav id="nav" aria-label="Principal">
             <a href="#collection">Colección</a>
             <a href="#fit">Medidas</a>
@@ -41,14 +49,6 @@
               <path d="M3 7h14l1 13H2zM6 9V5a4 4 0 0 1 8 0v4" />
             </svg>
             <span>Mi selección (<span id="count">0</span>)</span>
-          </button>
-          <button
-            id="menu"
-            aria-label="Menú"
-            aria-expanded="false"
-            aria-controls="nav"
-          >
-            <span></span><span></span>
           </button>
         </header>
         <h1 aria-live="polite">Nube</h1>
@@ -148,7 +148,14 @@
           <div class="row">
             <label for="cm">Pared libre</label><b id="lengthText"></b>
           </div>
-          <input type="range" min="90" max="550" value="300" id="cm" />
+          <input
+            type="range"
+            aria-describedby="result"
+            min="90"
+            max="550"
+            value="300"
+            id="cm"
+          />
           <div class="row" id="variants"></div>
           <div id="wall"></div>
           <div id="top"></div>
@@ -263,7 +270,7 @@
     <footer>
       <a class="logo" href="#inicio">miga<sup>®</sup></a>
       <span
-        >Estudio ficticio · Demo comercial<small
+        >Estudio ficticio · Proyecto de portfolio<small
           >developed by albert nieves</small
         ></span
       >
@@ -279,14 +286,15 @@
     </dialog>
     <template id="request-form">
       <form method="post">
+        <p class="demo">Demo local de portfolio. Usa solo datos ficticios.</p>
         <label
-          >Nombre<input name="name" autocomplete="name" maxlength="90" required
+          >Nombre<input name="name" autocomplete="off" maxlength="90" required
         /></label>
         <label
           >Correo electrónico<input
             name="email"
             type="email"
-            autocomplete="email"
+            autocomplete="off"
             maxlength="254"
             required
         /></label>
@@ -294,7 +302,7 @@
           >Teléfono (opcional)<input
             name="phone"
             type="tel"
-            autocomplete="tel"
+            autocomplete="off"
             maxlength="30"
         /></label>
         <label
