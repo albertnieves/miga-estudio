@@ -30,36 +30,43 @@ const catalog = {
   ],
   fabrics: [
     {
+      code: "MAN",
       name: "Mandarina",
       hex: "#ef411a",
       filter: "none",
       background: "#d2c4fa",
     },
     {
+      code: "AZU",
       name: "Azul Klein",
       hex: "#3047df",
       filter: "hue-rotate(222deg) brightness(1.3)",
       background: "#ffcfbc",
     },
     {
+      code: "PIS",
       name: "Pistacho",
       hex: "#93ae40",
       filter: "hue-rotate(65deg) saturate(.62) brightness(1.4)",
       background: "#ffe9a8",
     },
     {
+      code: "ROS",
       name: "Rosa chicle",
       hex: "#f17bab",
       filter: "hue-rotate(321deg) saturate(.74) brightness(1.5)",
       background: "#c7e6fb",
     },
     {
+      code: "GRA",
       name: "Grafito",
       hex: "#383435",
       filter: "grayscale(1) brightness(.65)",
       background: "#e1dfd7",
     },
   ],
+  sku: (piece, fabric) =>
+    "M" + String(piece).padStart(2, "0") + "-" + catalog.fabrics[fabric].code,
   deliveryFee: 5900,
   vatRate: 21,
   maxUnits: 10,

@@ -7,8 +7,10 @@
     <title>CRM — Miga Estudio</title>
     <link rel="icon" href="/miga.svg" />
     <link rel="stylesheet" href="/crm.css" />
+    <link rel="stylesheet" href="/inventory.css" />
     <script defer src="/catalog.js"></script>
     <script defer src="/crm-orders.js"></script>
+    <script defer src="/crm-inventory.js"></script>
     <script defer src="/crm.js"></script>
   </head>
   <body>
@@ -35,10 +37,17 @@
       </form>
       <div id="workspace" hidden>
         <div class="title">
-          <h1>Actividad comercial</h1>
+          <h1 id="page-title">Actividad comercial</h1>
+          <button id="export-stock" hidden>Exportar CSV ↓</button>
           <button id="new" class="primary">＋ Nueva solicitud</button>
         </div>
-        <div class="metrics">
+        <div class="metrics" id="stock-metrics" hidden>
+          <div>Unidades disponibles<strong id="stock-free"></strong></div>
+          <div>Unidades reservadas<strong id="stock-held"></strong></div>
+          <div>Referencias a reponer<strong id="stock-low"></strong></div>
+          <div>Pendientes de recibir<strong id="stock-incoming"></strong></div>
+        </div>
+        <div class="metrics" id="lead-metrics">
           <div>Solicitudes abiertas<strong id="open"></strong></div>
           <div>Seguimientos pendientes<strong id="due"></strong></div>
           <div>Importe en negociación<strong id="pending"></strong></div>
@@ -49,6 +58,7 @@
           <button id="clients" aria-pressed="false">Clientes</button>
           <button id="tasks" aria-pressed="false">Agenda</button>
           <button id="orders" aria-pressed="false">Pedidos</button>
+          <button id="inventory" aria-pressed="false">Almacén</button>
           <button
             id="refresh"
             aria-label="Actualizar datos"
@@ -64,6 +74,16 @@
             placeholder="Buscar cliente, modelo o responsable…"
             aria-label="Buscar"
           />
+          <select id="stock-filter" hidden aria-label="Filtrar inventario">
+            <option value="all">Todas las referencias</option>
+            <option value="tracked">En almacén</option>
+            <option value="low">Para reponer</option>
+            <option value="incoming">Compras pendientes</option>
+            <option value="late">Recepciones atrasadas</option>
+            <option value="held">Con reservas</option>
+            <option value="custom">Bajo pedido</option>
+          </select>
+          <span id="stock-summary" hidden aria-live="polite"></span>
           <select id="stage" aria-label="Filtrar por estado">
             <option value="">Todos los estados</option>
           </select>
@@ -172,6 +192,13 @@
           confirmación por el estudio. Las imágenes y medidas son orientativas.
         </p>
       </article>
+    </dialog>
+    <dialog id="stock-dialog" aria-labelledby="stock-heading">
+      <div class="title">
+        <h2 id="stock-heading"></h2>
+        <button id="stock-close" aria-label="Cerrar almacén">×</button>
+      </div>
+      <div id="stock-body"></div>
     </dialog>
   </body>
 </html>

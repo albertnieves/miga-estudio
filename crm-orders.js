@@ -76,7 +76,7 @@ const orderPanel = (() => {
       net(rows.filter((o) => o.provider === "demo")) +
       " · " +
       filtered.length +
-      " resultados";
+      (filtered.length === 1 ? " resultado" : " resultados");
     for (const order of filtered) results.append(card(order));
     if (!filtered.length)
       results.append(
@@ -144,6 +144,22 @@ const orderPanel = (() => {
       panel.append(
         element("strong", "Reembolsado · " + catalog.cents(order.refunded)),
       );
+    if (order.reserved) {
+      panel.append(
+        element(
+          "p",
+          "Reservadas en almacén · " +
+            order.reserved +
+            " uds." +
+            (order.holdUntil
+              ? " Hasta " + dateTime(order.holdUntil) + "."
+              : "") +
+            (payment === "partial"
+              ? " Revisa la devolución parcial en Stripe antes de gestionar la salida."
+              : ""),
+        ),
+      );
+    }
     const actions = element("div", null, "order-actions");
     const alert = element("p");
     alert.setAttribute("role", "alert");

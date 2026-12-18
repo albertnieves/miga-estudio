@@ -27,3 +27,9 @@ La [guía de pagos](PAGOS.md) recoge los límites y la verificación externa pen
 - **Cobertura.** Las pruebas de navegador comprueban el contenido imprimible y los controles principales en Chromium. Quedan pendientes otras tecnologías de asistencia, navegadores y pruebas de restauración.
 
 La siguiente prioridad es poder recuperar la información y migrar el esquema antes de introducir cuentas individuales o versiones de presupuesto.
+
+## Inventario sobre `4a4f626`
+
+La actualización incorpora el esquema 1 de SQLite y tablas de saldos, reservas, compras y movimientos. Se generó una base temporal con el servidor de `4a4f626`, una solicitud y un pedido pagado en el simulador. Tras dos arranques con la actualización se compararon las filas de las cinco tablas existentes. Se conservaron los datos, las 25 variantes se inicializaron bajo pedido y las comprobaciones de integridad y claves ajenas de SQLite pasaron sin incidencias.
+
+[Las pruebas de inventario](../inventory.test.js) cubren dos compras simultáneas de la última unidad, la reversión de un carrito incompleto, reintentos, cancelaciones, reembolsos, recepciones parciales, costes, caducidad y reinicio. El recorrido en Chromium comprueba la limpieza de datos entre pestañas, la exportación filtrada y el acceso al pedido desde la reserva. La [guía del almacén](ALMACEN.md) detalla las limitaciones operativas.

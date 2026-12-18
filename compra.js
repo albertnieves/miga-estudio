@@ -114,6 +114,11 @@ function showOrder({ order, checkoutUrl }, key, notice = "") {
     payment === "paid" ? "Entrega · " + deliveryLabels[delivery] : "";
   $("#notice").textContent =
     notice || "Pedido de prueba. No se realizará ningún cobro ni envío real.";
+  if (order.holdUntil)
+    $("#notice").textContent +=
+      " Reserva de almacén hasta el " +
+      new Date(order.holdUntil).toLocaleString("es-ES") +
+      ".";
   const buttons = $("#actions");
   buttons.replaceChildren();
   async function update(path, extra = {}, note) {

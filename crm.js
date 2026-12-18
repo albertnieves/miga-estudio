@@ -17,7 +17,8 @@ function lockAt(deadline) {
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden && expiresAt && Date.now() >= expiresAt) loginScreen();
 });
-const tabs = ["list", "clients", "tasks", "orders"];
+const warehouse = createStockPanel();
+const tabs = ["list", "clients", "tasks", "orders", "inventory"];
 let view = "list",
   leads = [],
   purchases = [],
@@ -67,6 +68,7 @@ function loginScreen() {
   $("#photo").removeAttribute("src");
   leads = [];
   purchases = [];
+  warehouse.clear();
   current = null;
   modal.close();
   editor.reset();
@@ -122,6 +124,7 @@ async function api(url, method = "GET", data) {
 async function load() {
   const rows = await api("leads");
   const orders = await api("orders");
+  if (view === "inventory") await warehouse.fetchRows();
   leads = rows;
   purchases = orders;
   $("#login").hidden = true;
@@ -166,12 +169,14 @@ $("#close").onclick = () => modal.close();
 for (const tab of tabs)
   $("#" + tab).onclick = () => {
     view = tab;
+    if (tab === "inventory") warehouse.refresh();
     for (const id of tabs)
       $("#" + id).setAttribute("aria-pressed", id === view);
     $("#stage").hidden = view !== "list";
     $("#dates").hidden = view !== "tasks";
     $("#payment-filter").hidden = view !== "orders";
     $("#payment-filter").value = "";
+    $("#stock-filter").value = "all";
     $("#search").value = $("#stage").value = $("#dates").value = "";
     render();
   };
@@ -253,7 +258,21 @@ function render() {
   const results = $("#results");
   results.replaceChildren();
   results.className = view;
+  const stock = view === "inventory";
   $("#sales").hidden = view !== "orders";
+  $("#new").hidden = $("#lead-metrics").hidden = stock;
+  $("#stock-filter").hidden =
+    $("#stock-summary").hidden =
+    $("#export-stock").hidden =
+    $("#stock-metrics").hidden =
+      !stock;
+  $("#page-title").textContent = stock
+    ? "Inventario y compras"
+    : "Actividad comercial";
+  $("#search").placeholder = stock
+    ? "Buscar sofá, color, referencia o proveedor…"
+    : "Buscar cliente, modelo o responsable…";
+  if (stock) return warehouse.renderStock(search, results);
   if (view === "orders") {
     return orderPanel.render(purchases, search, results);
   }
